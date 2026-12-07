@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SNCICT 2026 Appraisal Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, Arial, 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    .font-en { font-family: Arial, 'Segoe UI', sans-serif; direction: ltr; unicode-bidi: isolate; }
+    header {
+      background: linear-gradient(135deg, #1B365D 0%, #2C5282 100%);
+      color: #fff;
+      padding: 14px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .sub { font-size: 12px; color: #e2e8f0; margin-top: 2px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn-upload {
+      border: none; border-radius: 8px; padding: 8px 13px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: inherit;
+    }
+    .btn-teal { background: #0d9488; color: #fff; }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-amber { background: #f59e0b; color: #0f172a; }
+    .tabs-bar { background: #132744; padding: 8px 20px; }
+    .tabs-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tab-btn { background: rgba(255,255,255,0.08); color: #e2e8f0; }
+    .tab-btn.active { background: #fff; color: #1B365D; }
+    .btn-reset { background: transparent; color: #fda4af; font-size: 12px; margin-right: auto; }
+    .container { max-width: 1280px; margin: 18px auto; padding: 0 20px 30px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi-card {
+      background: #fff; border-radius: 12px; padding: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+      border-right: 4px solid #1B365D;
+    }
+    .kpi-title { font-size: 12px; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 26px; font-weight: 800; color: #1B365D; margin: 4px 0; }
+    .kpi-sub { font-size: 11px; color: #94a3b8; }
+    .panel { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.05); margin-bottom: 18px; }
+    .panel-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+    .panel-title { font-size: 15px; font-weight: 700; color: #1B365D; margin: 0; }
+    .charts-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { position: relative; height: 260px; width: 100%; }
+    .table-wrap { overflow-x: auto; max-height: 520px; border: 1px solid #e2e8f0; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: right; }
+    th { background: #1B365D; color: #fff; padding: 9px 10px; position: sticky; top: 0; z-index: 2; white-space: nowrap; }
+    td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+    .row-done td { background: #f0fdf4; }
+    .text-center { text-align: center; }
+    .font-bold { font-weight: 700; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-amber { background: #fef3c7; color: #92400e; }
+    .b-red { background: #fee2e2; color: #991b1b; }
+    .b-gray { background: #f1f5f9; color: #475569; }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .filters label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .filters input, .filters select {
+      width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1;
+      border-radius: 7px; font-size: 12.5px; font-family: inherit; background: #fff;
+    }
+    .mini-input { width: 64px; padding: 4px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; font-size: 12px; }
+    .mini-select { padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; font-weight: 700; font-family: inherit; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 18px; left: 18px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25); z-index: 999;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 100;
+    }
+    .modal-box { background: #fff; border-radius: 12px; max-width: 640px; width: 100%; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .modal-hdr { background: #1B365D; color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .modal-body { grid-template-columns: 1fr; } }
+    .modal-body label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 3px; }
+    .modal-body input, .modal-body select { width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; font-family: inherit; }
+    .modal-ftr { padding: 12px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .table-wrap { max-height: none; overflow: visible; border: none; }
+      .panel, .kpi-card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo font-en">SNC</div>
+        <div>
+          <h1>متابعة التقييم السنوي للأداء 2026 <span class="font-en" style="color:#5eead4;font-size:13px;">| SNCICT Appraisal</span></h1>
+          <div class="sub">الموعد النهائي: <strong style="color:#fde047;">9 ديسمبر 2026</strong> • النطاق: <strong id="hdrCount">0</strong> موظف مشمول</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn-teal" onclick="openModal()">➕ إضافة موظف</button>
+        <label class="btn-light btn-upload">
+          📥 رفع Excel
+          <input type="file" id="xlInput" accept=".xlsx,.xls" style="display:none" onchange="importExcel(event)" />
+        </label>
+        <button class="btn-green" onclick="exportExcel()">📤 تصدير Excel</button>
+        <button class="btn-amber" onclick="window.print()">🖨️ ريبورت / طباعة</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar no-print">
+    <div class="tabs-inner">
+      <button id="t-dash" class="tab-btn active" onclick="setTab('dash')">📊 الريبورت والداشبورد</button>
+      <button id="t-trk" class="tab-btn" onclick="setTab('trk')">📋 جدول التتبع والتعديل</button>
+      <button id="t-mgr" class="tab-btn" onclick="setTab('mgr')">👔 متابعة المدراء</button>
+      <button class="btn-reset" onclick="resetData()">🔄 إعادة ضبط</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">المشمولون بالتقييم</div>
+        <div id="kTotal" class="kpi-val font-en">0</div>
+        <div class="kpi-sub">الديدلاين: 9 ديسمبر 2026</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#16a34a;">
+        <div class="kpi-title" style="color:#15803d;">✔ مكتمل</div>
+        <div id="kDone" class="kpi-val font-en" style="color:#16a34a;">0</div>
+        <div id="kDonePct" class="kpi-sub">0.0%</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#f59e0b;">
+        <div class="kpi-title" style="color:#b45309;">⏳ قيد المراجعة</div>
+        <div id="kActive" class="kpi-val font-en" style="color:#d97706;">0</div>
+        <div id="kActivePct" class="kpi-sub">0.0%</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#dc2626;">
+        <div class="kpi-title" style="color:#b91c1c;">✖ متبقي</div>
+        <div id="kPend" class="kpi-val font-en" style="color:#dc2626;">0</div>
+        <div id="kPendPct" class="kpi-sub">0.0%</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#0d9488;">
+        <div class="kpi-title" style="color:#0f766e;">نسبة الإنجاز</div>
+        <div id="kRate" class="kpi-val font-en" style="color:#0d9488;">0.0%</div>
+        <div class="kpi-sub">حسب التقييمات المكتملة</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#4f46e5;">
+        <div class="kpi-title" style="color:#4338ca;">متوسط الدرجات</div>
+        <div id="kAvg" class="kpi-val font-en" style="color:#4f46e5;">—</div>
+        <div class="kpi-sub">من أصل 4.00</div>
+      </div>
+    </div>
+
+    <div id="v-dash">
+      <div class="charts-grid">
+        <div class="panel">
+          <div class="panel-hdr"><h2 class="panel-title">حالة الإنجاز الكلية</h2></div>
+          <div class="chart-box"><canvas id="cStatus"></canvas></div>
+          <div id="cStatusFallback" style="font-size:12px;color:#475569;margin-top:8px;"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr"><h2 class="panel-title">التقدم حسب الإدارة / القسم</h2></div>
+          <div class="chart-box"><canvas id="cDept"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h2 class="panel-title">تقرير حالة التقييمات حسب الإدارة</h2>
+          <span id="repDate" style="font-size:11.5px;color:#64748b;"></span>
+        </div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>الإدارة / Department</th>
+                <th class="text-center">الإجمالي</th>
+                <th class="text-center">✔ مكتمل</th>
+                <th class="text-center">⏳ جاري</th>
+                <th class="text-center">✖ متبقي</th>
+                <th class="text-center">نسبة الإنجاز</th>
+                <th class="text-center">متوسط التقييم</th>
+                <th class="text-center">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="deptBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h2 class="panel-title">سجل التقييمات المكتملة</h2>
+          <span id="compBadge" class="badge b-green">0 مكتمل</span>
+        </div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>الرقم الوظيفي</th>
+                <th>الاسم</th>
+                <th>الإدارة</th>
+                <th>المدير المباشر</th>
+                <th class="text-center">الكفاءات</th>
+                <th class="text-center">المؤشرات</th>
+                <th class="text-center">النتيجة</th>
+                <th class="text-center">التقدير</th>
+              </tr>
+            </thead>
+            <tbody id="compBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="v-trk" class="hidden">
+      <div class="panel no-print">
+        <div class="filters">
+          <div>
+            <label>بحث بالاسم أو الرقم</label>
+            <input type="text" id="qSearch" oninput="renderTrk()" placeholder="اكتب اسم أو رقم وظيفي..." />
+          </div>
+          <div>
+            <label>الإدارة</label>
+            <select id="qDept" onchange="renderTrk()"><option value="ALL">الكل</option></select>
+          </div>
+          <div>
+            <label>المدير المباشر</label>
+            <select id="qLM" onchange="renderTrk()"><option value="ALL">الكل</option></select>
+          </div>
+          <div>
+            <label>الحالة</label>
+            <select id="qStatus" onchange="renderTrk()">
+              <option value="ALL">الكل</option>
+              <option value="Completed">✔ مكتمل</option>
+              <option value="In Progress">⏳ جاري</option>
+              <option value="Pending">✖ متبقي</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#475569;">المعروض: <strong id="trkShown">0</strong> موظف (الحفظ تلقائي في المتصفح)</div>
+      </div>
+
+      <div class="panel" style="padding:0;overflow:hidden;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الرقم</th>
+                <th>الاسم</th>
+                <th>الإدارة</th>
+                <th>المدير المباشر</th>
+                <th class="text-center">الحالة</th>
+                <th class="text-center">الكفاءات</th>
+                <th class="text-center">المؤشرات</th>
+                <th class="text-center">النتيجة</th>
+                <th class="text-center">التقدير</th>
+                <th class="text-center no-print">تعديل</th>
+              </tr>
+            </thead>
+            <tbody id="trkBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="v-mgr" class="hidden">
+      <div class="panel">
+        <div class="panel-hdr"><h2 class="panel-title">متابعة المدراء المباشرين (مرتب حسب المتبقي)</h2></div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>المدير المباشر</th>
+                <th>الإدارة</th>
+                <th class="text-center">الإجمالي</th>
+                <th class="text-center">✔ مكتمل</th>
+                <th class="text-center">⏳ جاري</th>
+                <th class="text-center">✖ متبقي</th>
+                <th class="text-center">نسبة الإنجاز</th>
+                <th class="text-center">متابعة</th>
+              </tr>
+            </thead>
+            <tbody id="mgrBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalBg" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <strong id="mTitle">تعديل بيانات الموظف</strong>
+        <button style="background:none;color:#fff;font-size:20px;padding:0 6px;" onclick="closeModal()">&times;</button>
+      </div>
+      <form onsubmit="saveModal(event)">
+        <input type="hidden" id="mOrigId" />
+        <div class="modal-body">
+          <div><label>الرقم الوظيفي *</label><input type="text" id="mId" required class="font-en" /></div>
+          <div><label>اسم الموظف *</label><input type="text" id="mName" required /></div>
+          <div><label>الإدارة *</label><input type="text" id="mDept" required list="dlDept" /><datalist id="dlDept"></datalist></div>
+          <div><label>المدير المباشر *</label><input type="text" id="mLM" required list="dlLM" /><datalist id="dlLM"></datalist></div>
+          <div><label>المسمى الوظيفي</label><input type="text" id="mPos" /></div>
+          <div>
+            <label>الفئة (الأوزان)</label>
+            <select id="mCat">
+              <option value="Top Management">Top Management (20/80)</option>
+              <option value="Middle Management">Middle Management (40/60)</option>
+              <option value="Lower Management">Lower Management (40/60)</option>
+              <option value="Skilled">Skilled (50/50)</option>
+              <option value="Semi-Skilled" selected>Semi-Skilled (50/50)</option>
+              <option value="Unskilled">Unskilled (50/50)</option>
+            </select>
+          </div>
+          <div><label>درجة الكفاءات (1-4)</label><input type="number" step="0.01" min="0" max="4" id="mComp" /></div>
+          <div><label>درجة المؤشرات (1-4)</label><input type="number" step="0.01" min="0" max="4" id="mKpi" /></div>
+          <div>
+            <label>الحالة</label>
+            <select id="mStatus">
+              <option value="Pending">✖ متبقي</option>
+              <option value="In Progress">⏳ جاري</option>
+              <option value="Completed">✔ مكتمل</option>
+            </select>
+          </div>
+          <div><label>ملاحظات</label><input type="text" id="mNotes" /></div>
+        </div>
+        <div class="modal-ftr">
+          <button type="button" class="btn-light" style="background:#e2e8f0;color:#334155;" onclick="closeModal()">إلغاء</button>
+          <button type="submit" class="btn-teal">💾 حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden">تم التحديث</div>
+
+  <script>
+    const INIT_DATA = [
+      {"id": "SNCICT615", "name": "Lama Hakeem Alsagri", "title": "HR Coordinator", "pos": "HR Operation Officer", "payGroup": "SNC", "dept": "HR", "cat": "Semi-Skilled", "status": "Pending", "lm": "Yasser Ali Alyahia", "comp": null, "kpi": null, "submitted": false, "notes": ""},
+      {"id": "SNCICT102", "name": "Muhammed Shafi Alungal", "title": "Information Technology Manager", "pos": "IT Manager", "payGroup": "SNC", "dept": "IT", "cat": "Middle Management", "status": "Completed", "lm": "Alan Diaz Syfu", "comp": 3.57, "kpi": 3.71, "submitted": true, "notes": "IT Manager - Completed & signed by employee"},
+      {"id": "SNCICT439", "name": "Fahd Othman Alothaim", "title": "Information Technology Specialist", "pos": "IT Specialist", "payGroup": "FSC", "dept": "IT", "cat": "Semi-Skilled", "status": "Completed", "lm": "Muhammed Shafi Alungel", "comp": 3.59, "kpi": 3.8, "submitted": true, "notes": "IT Specialist - Completed & signed"}
+    ];
+    const KEY = 'sncict_fast_2026_v1';
+    let data = [];
+    let ch1 = null, ch2 = null;
+
+    function load() {
+      try {
+        const s = localStorage.getItem(KEY);
+        data = s ? JSON.parse(s) : JSON.parse(JSON.stringify(INIT_DATA));
+      } catch (e) {
+        data = JSON.parse(JSON.stringify(INIT_DATA));
+      }
+      fillSelects();
+      renderAll();
+    }
+
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function resetData() {
+      if (!confirm('استعادة البيانات الأساسية؟')) return;
+      localStorage.removeItem(KEY);
+      data = JSON.parse(JSON.stringify(INIT_DATA));
+      fillSelects();
+      renderAll();
+      toast('تمت الاستعادة');
+    }
+
+    function scoreOf(e) {
+      if (e.comp === null || e.comp === '' || isNaN(e.comp) || e.kpi === null || e.kpi === '' || isNaN(e.kpi)) return null;
+      const c = parseFloat(e.comp), k = parseFloat(e.kpi);
+      let wc = 0.5, wk = 0.5;
+      if (e.cat === 'Top Management') { wc = 0.2; wk = 0.8; }
+      else if (e.cat === 'Middle Management' || e.cat === 'Lower Management') { wc = 0.4; wk = 0.6; }
+      return Math.round((c * wc + k * wk) * 100) / 100;
+    }
+
+    function ratingOf(sc) {
+      if (sc === null || isNaN(sc)) return ['لم يُقيّم', 'b-gray'];
+      if (sc >= 3.6) return ['يفوق التوقعات', 'b-green'];
+      if (sc >= 2.8) return ['يحقق التوقعات', 'b-blue'];
+      if (sc >= 2.0) return ['يحقق بعض التوقعات', 'b-amber'];
+      return ['لا يحقق التوقعات', 'b-red'];
+    }
+
+    function fillSelects() {
+      const depts = [...new Set(data.map(x => x.dept).filter(Boolean))].sort();
+      const lms = [...new Set(data.map(x => x.lm).filter(Boolean))].sort();
+      const qd = document.getElementById('qDept');
+      const ql = document.getElementById('qLM');
+      const curD = qd.value, curL = ql.value;
+      qd.innerHTML = '<option value="ALL">الكل</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join('');
+      ql.innerHTML = '<option value="ALL">الكل</option>' + lms.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (depts.includes(curD)) qd.value = curD;
+      if (lms.includes(curL)) ql.value = curL;
+      document.getElementById('dlDept').innerHTML = depts.map(d => `<option value="${d}">`).join('');
+      document.getElementById('dlLM').innerHTML = lms.map(m => `<option value="${m}">`).join('');
+    }
+
+    function renderAll() {
+      const tot = data.length;
+      const done = data.filter(x => x.status === 'Completed').length;
+      const act = data.filter(x => x.status === 'In Progress').length;
+      const pend = data.filter(x => x.status === 'Pending').length;
+      const rate = tot ? ((done / tot) * 100).toFixed(1) : '0.0';
+      const vals = data.map(scoreOf).filter(v => v !== null && v > 0);
+      const avg = vals.length ? (vals.reduce((a,b) => a+b, 0) / vals.length).toFixed(2) : '—';
+
+      document.getElementById('hdrCount').textContent = tot;
+      document.getElementById('kTotal').textContent = tot;
+      document.getElementById('kDone').textContent = done;
+      document.getElementById('kDonePct').textContent = (tot ? ((done/tot)*100).toFixed(1) : 0) + '%';
+      document.getElementById('kActive').textContent = act;
+      document.getElementById('kActivePct').textContent = (tot ? ((act/tot)*100).toFixed(1) : 0) + '%';
+      document.getElementById('kPend').textContent = pend;
+      document.getElementById('kPendPct').textContent = (tot ? ((pend/tot)*100).toFixed(1) : 0) + '%';
+      document.getElementById('kRate').textContent = rate + '%';
+      document.getElementById('kAvg').textContent = avg;
+      document.getElementById('repDate').textContent = 'تحديث: ' + new Date().toLocaleDateString('ar-SA');
+      document.getElementById('cStatusFallback').textContent = `مكتمل: ${done} | قيد المراجعة: ${act} | متبقي: ${pend}`;
+
+      renderDash(done, act, pend);
+      renderTrk();
+      renderMgr();
+    }
+
+    function renderDash(done, act, pend) {
+      const dMap = {};
+      data.forEach(e => {
+        const k = e.dept || 'Other';
+        if (!dMap[k]) dMap[k] = { dept: k, tot: 0, done: 0, act: 0, pend: 0, sc: [] };
+        dMap[k].tot++;
+        if (e.status === 'Completed') dMap[k].done++;
+        else if (e.status === 'In Progress') dMap[k].act++;
+        else dMap[k].pend++;
+        const s = scoreOf(e);
+        if (s !== null && s > 0) dMap[k].sc.push(s);
+      });
+      const dArr = Object.values(dMap).sort((a,b) => b.tot - a.tot);
+
+      document.getElementById('deptBody').innerHTML = dArr.map(d => {
+        const pct = d.tot ? ((d.done/d.tot)*100).toFixed(1) : '0.0';
+        const avg = d.sc.length ? (d.sc.reduce((a,b)=>a+b,0)/d.sc.length).toFixed(2) : '—';
+        const st = d.done === d.tot && d.tot > 0 ? '<span class="badge b-green">✔ مكتمل</span>'
+          : ((d.done > 0 || d.act > 0) ? '<span class="badge b-amber">⏳ جاري</span>' : '<span class="badge b-red">✖ متبقي</span>');
+        return `<tr>
+          <td class="font-bold font-en">${d.dept}</td>
+          <td class="text-center font-en">${d.tot}</td>
+          <td class="text-center font-en font-bold" style="color:#16a34a">${d.done}</td>
+          <td class="text-center font-en" style="color:#d97706">${d.act}</td>
+          <td class="text-center font-en" style="color:#dc2626">${d.pend}</td>
+          <td class="text-center font-en font-bold">${pct}%</td>
+          <td class="text-center font-en font-bold">${avg}</td>
+          <td class="text-center">${st}</td>
+        </tr>`;
+      }).join('');
+
+      const comp = data.filter(e => e.status === 'Completed');
+      document.getElementById('compBadge').textContent = `${comp.length} مكتمل`;
+      document.getElementById('compBody').innerHTML = comp.map(e => {
+        const s = scoreOf(e);
+        const [rLbl, rCls] = ratingOf(s);
+        return `<tr>
+          <td class="font-en">${e.id}</td>
+          <td class="font-bold">${e.name}</td>
+          <td class="font-en">${e.dept}</td>
+          <td>${e.lm}</td>
+          <td class="text-center font-en">${e.comp !== null ? Number(e.comp).toFixed(2) : '—'}</td>
+          <td class="text-center font-en">${e.kpi !== null ? Number(e.kpi).toFixed(2) : '—'}</td>
+          <td class="text-center font-en font-bold">${s !== null ? s.toFixed(2) : '—'}</td>
+          <td class="text-center"><span class="badge ${rCls}">${rLbl}</span></td>
+        </tr>`;
+      }).join('');
+
+      if (window.Chart) {
+        const ctx1 = document.getElementById('cStatus').getContext('2d');
+        if (ch1) ch1.destroy();
+        ch1 = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['مكتمل', 'جاري', 'متبقي'],
+            datasets: [{ data: [done, act, pend], backgroundColor: ['#16a34a', '#f59e0b', '#cbd5e1'] }]
+          },
+          options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        const ctx2 = document.getElementById('cDept').getContext('2d');
+        if (ch2) ch2.destroy();
+        ch2 = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: dArr.map(x => x.dept),
+            datasets: [
+              { label: 'مكتمل', data: dArr.map(x => x.done), backgroundColor: '#16a34a' },
+              { label: 'متبقي', data: dArr.map(x => x.pend), backgroundColor: '#cbd5e1' }
+            ]
+          },
+          options: {
+            animation: false, responsive: true, maintainAspectRatio: false,
+            scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+          }
+        });
+      }
+    }
+
+    function renderTrk() {
+      const q = document.getElementById('qSearch').value.toLowerCase().trim();
+      const d = document.getElementById('qDept').value;
+      const l = document.getElementById('qLM').value;
+      const s = document.getElementById('qStatus').value;
+
+      const list = data.filter(e => {
+        if (d !== 'ALL' && e.dept !== d) return false;
+        if (l !== 'ALL' && e.lm !== l) return false;
+        if (s !== 'ALL' && e.status !== s) return false;
+        if (q && !`${e.id} ${e.name} ${e.pos} ${e.dept} ${e.lm}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('trkShown').textContent = list.length;
+      const frag = document.createDocumentFragment();
+      list.forEach((e, i) => {
+        const tr = document.createElement('tr');
+        if (e.status === 'Completed') tr.className = 'row-done';
+        const sc = scoreOf(e);
+        const [rLbl, rCls] = ratingOf(sc);
+        tr.innerHTML = `
+          <td class="font-en">${i+1}</td>
+          <td class="font-en">${e.id}</td>
+          <td class="font-bold">${e.name}</td>
+          <td class="font-en">${e.dept}</td>
+          <td>${e.lm}</td>
+          <td class="text-center">
+            <select class="mini-select" onchange="updStatus('${e.id}', this.value)">
+              <option value="Completed" ${e.status==='Completed'?'selected':''}>✔ مكتمل</option>
+              <option value="In Progress" ${e.status==='In Progress'?'selected':''}>⏳ جاري</option>
+              <option value="Pending" ${e.status==='Pending'?'selected':''}>✖ متبقي</option>
+            </select>
+          </td>
+          <td class="text-center"><input type="number" step="0.01" min="0" max="4" class="mini-input font-en" value="${e.comp ?? ''}" onchange="updScore('${e.id}','comp',this.value)" /></td>
+          <td class="text-center"><input type="number" step="0.01" min="0" max="4" class="mini-input font-en" value="${e.kpi ?? ''}" onchange="updScore('${e.id}','kpi',this.value)" /></td>
+          <td class="text-center font-en font-bold">${sc !== null ? sc.toFixed(2) : '—'}</td>
+          <td class="text-center"><span class="badge ${rCls}">${rLbl}</span></td>
+          <td class="text-center no-print"><button class="btn-light" style="background:#e2e8f0;color:#0f172a;padding:4px 8px;font-size:11px;" onclick="openModal('${e.id}')">✏️</button></td>
+        `;
+        frag.appendChild(tr);
+      });
+      const tb = document.getElementById('trkBody');
+      tb.innerHTML = '';
+      tb.appendChild(frag);
+    }
+
+    function renderMgr() {
+      const map = {};
+      data.forEach(e => {
+        const m = e.lm || 'Unassigned';
+        if (!map[m]) map[m] = { lm: m, depts: new Set(), tot: 0, done: 0, act: 0, pend: 0 };
+        map[m].depts.add(e.dept);
+        map[m].tot++;
+        if (e.status === 'Completed') map[m].done++;
+        else if (e.status === 'In Progress') map[m].act++;
+        else map[m].pend++;
+      });
+      const arr = Object.values(map).sort((a,b) => b.pend - a.pend || b.tot - a.tot);
+      document.getElementById('mgrBody').innerHTML = arr.map(m => {
+        const pct = m.tot ? ((m.done/m.tot)*100).toFixed(1) : '0.0';
+        const actBtn = m.pend === 0 ? '<span class="badge b-green">✔ مكتمل</span>'
+          : `<button class="btn-amber" style="padding:3px 9px;font-size:11px;" onclick="jumpMgr('${m.lm.replace(/'/g, "\\'")}')">متابعة (${m.pend})</button>`;
+        return `<tr>
+          <td class="font-bold">${m.lm}</td>
+          <td class="font-en">${[...m.depts].join(', ')}</td>
+          <td class="text-center font-en font-bold">${m.tot}</td>
+          <td class="text-center font-en font-bold" style="color:#16a34a">${m.done}</td>
+          <td class="text-center font-en" style="color:#d97706">${m.act}</td>
+          <td class="text-center font-en" style="color:#dc2626">${m.pend}</td>
+          <td class="text-center font-en font-bold">${pct}%</td>
+          <td class="text-center">${actBtn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function jumpMgr(lm) {
+      setTab('trk');
+      document.getElementById('qLM').value = lm;
+      renderTrk();
+    }
+
+    function updStatus(id, st) {
+      const e = data.find(x => x.id === id);
+      if (!e) return;
+      e.status = st;
+      persist();
+      renderAll();
+      toast('تم تحديث الحالة');
+    }
+
+    function updScore(id, field, val) {
+      const e = data.find(x => x.id === id);
+      if (!e) return;
+      e[field] = val === '' ? null : parseFloat(val);
+      if (e.comp !== null && e.kpi !== null && e.status === 'Pending') e.status = 'Completed';
+      persist();
+      renderAll();
+      toast('تم تحديث الدرجة');
+    }
+
+    function setTab(t) {
+      ['dash','trk','mgr'].forEach(k => {
+        document.getElementById('v-'+k).classList.toggle('hidden', k !== t);
+        document.getElementById('t-'+k).classList.toggle('active', k === t);
+      });
+      if (t === 'dash') renderAll();
+    }
+
+    function openModal(id = null) {
+      const bg = document.getElementById('modalBg');
+      if (id) {
+        const e = data.find(x => x.id === id);
+        if (!e) return;
+        document.getElementById('mTitle').textContent = 'تعديل: ' + e.name;
+        document.getElementById('mOrigId').value = e.id;
+        document.getElementById('mId').value = e.id;
+        document.getElementById('mName').value = e.name;
+        document.getElementById('mDept').value = e.dept;
+        document.getElementById('mLM').value = e.lm;
+        document.getElementById('mPos').value = e.pos || '';
+        document.getElementById('mCat').value = ['Top Management','Middle Management','Lower Management','Skilled','Semi-Skilled','Unskilled'].includes(e.cat) ? e.cat : 'Semi-Skilled';
+        document.getElementById('mComp').value = e.comp ?? '';
+        document.getElementById('mKpi').value = e.kpi ?? '';
+        document.getElementById('mStatus').value = e.status;
+        document.getElementById('mNotes').value = e.notes || '';
+      } else {
+        document.getElementById('mTitle').textContent = 'إضافة موظف جديد';
+        document.getElementById('mOrigId').value = '';
+        document.getElementById('mId').value = '';
+        document.getElementById('mName').value = '';
+        document.getElementById('mDept').value = '';
+        document.getElementById('mLM').value = '';
+        document.getElementById('mPos').value = '';
+        document.getElementById('mCat').value = 'Semi-Skilled';
+        document.getElementById('mComp').value = '';
+        document.getElementById('mKpi').value = '';
+        document.getElementById('mStatus').value = 'Pending';
+        document.getElementById('mNotes').value = '';
+      }
+      bg.classList.remove('hidden');
+    }
+
+    function closeModal() { document.getElementById('modalBg').classList.add('hidden'); }
+
+    function saveModal(ev) {
+      ev.preventDefault();
+      const orig = document.getElementById('mOrigId').value;
+      const obj = {
+        id: document.getElementById('mId').value.trim(),
+        name: document.getElementById('mName').value.trim(),
+        dept: document.getElementById('mDept').value.trim(),
+        lm: document.getElementById('mLM').value.trim(),
+        pos: document.getElementById('mPos').value.trim(),
+        title: document.getElementById('mPos').value.trim(),
+        payGroup: '',
+        cat: document.getElementById('mCat').value,
+        comp: document.getElementById('mComp').value === '' ? null : parseFloat(document.getElementById('mComp').value),
+        kpi: document.getElementById('mKpi').value === '' ? null : parseFloat(document.getElementById('mKpi').value),
+        status: document.getElementById('mStatus').value,
+        submitted: document.getElementById('mStatus').value === 'Completed',
+        notes: document.getElementById('mNotes').value.trim()
+      };
+      if (orig) {
+        const i = data.findIndex(x => x.id === orig);
+        if (i !== -1) data[i] = obj;
+      } else {
+        data.unshift(obj);
+      }
+      persist(); fillSelects(); renderAll(); closeModal(); toast('تم الحفظ');
+    }
+
+    function importExcel(ev) {
+      const f = ev.target.files[0];
+      if (!f || !window.XLSX) return alert('مكتبة Excel غير محملة.');
+      const r = new FileReader();
+      r.onload = function(e) {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        if (wb.SheetNames.includes('نموذج التقييم')) {
+          const ws = wb.Sheets['نموذج التقييم'];
+          const nRaw = ws['E6'] ? String(ws['E6'].v).split(':')[1]?.trim() : '';
+          const idRaw = ws['G6'] ? String(ws['G6'].v).split(':')[1]?.trim().replace(/\s+/g,'') : '';
+          let cVal = ws['E34']?.v ?? ws['E32']?.v ?? ws['E36']?.v ?? null;
+          let kVal = ws['H34']?.v ?? ws['H32']?.v ?? ws['H36']?.v ?? null;
+          if (typeof cVal === 'number' && cVal > 4.2) cVal = Math.round((cVal/2.5)*100)/100;
+          if (typeof kVal === 'number' && kVal > 4.2) kVal = Math.round((kVal/2.5)*100)/100;
+          const m = data.find(x => (idRaw && x.id.toLowerCase().includes(idRaw.toLowerCase())) || (nRaw && x.name.toLowerCase().includes(nRaw.toLowerCase())));
+          if (m) {
+            m.status = 'Completed';
+            if (typeof cVal === 'number') m.comp = Math.round(cVal*100)/100;
+            if (typeof kVal === 'number') m.kpi = Math.round(kVal*100)/100;
+            persist(); renderAll(); toast('تم استيراد تقييم: ' + m.name);
+          } else alert('لم يتم العثور على الموظف في القائمة.');
+        } else alert('يرجى رفع نموذج التقييم السنوي.');
+      };
+      r.readAsArrayBuffer(f);
+      ev.target.value = '';
+    }
+
+    function exportExcel() {
+      if (!window.XLSX) return alert('مكتبة التصدير غير محملة.');
+      const rows = data.map((e, i) => {
+        const s = scoreOf(e);
+        return {
+          '#': i+1, 'Employee ID': e.id, 'Employee Name': e.name, 'Department': e.dept,
+          'Line Manager': e.lm, 'Status': e.status, 'Competencies': e.comp ?? '',
+          'KPIs': e.kpi ?? '', 'Final Score': s ?? '', 'Rating': ratingOf(s)[0]
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Tracker');
+      XLSX.writeFile(wb, 'SNCICT_2026_Appraisal_Export.xlsx');
+      toast('تم التصدير');
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = '✅ ' + msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', load);
+  </script>
+</body>
+</html>
