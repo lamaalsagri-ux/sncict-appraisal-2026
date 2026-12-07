@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SNCICT 2026 Appraisal Dashboard (Fast)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, Arial, 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    .font-en { font-family: Arial, 'Segoe UI', sans-serif; direction: ltr; unicode-bidi: isolate; }
+    header {
+      background: linear-gradient(135deg, #1B365D 0%, #2C5282 100%);
+      color: #fff;
+      padding: 14px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .sub { font-size: 12px; color: #e2e8f0; margin-top: 2px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn-upload {
+      border: none; border-radius: 8px; padding: 8px 13px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: inherit;
+    }
+    .btn-teal { background: #0d9488; color: #fff; }
+    .btn-teal:hover { background: #0f766e; }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    .btn-light:hover { background: rgba(255,255,255,0.26); }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-green:hover { background: #15803d; }
+    .btn-amber { background: #f59e0b; color: #0f172a; }
+    .btn-amber:hover { background: #d97706; }
+
+    .tabs-bar { background: #132744; padding: 8px 20px; }
+    .tabs-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tab-btn { background: rgba(255,255,255,0.08); color: #e2e8f0; }
+    .tab-btn.active { background: #fff; color: #1B365D; }
+    .btn-reset { background: transparent; color: #fda4af; font-size: 12px; margin-right: auto; }
+
+    .container { max-width: 1280px; margin: 18px auto; padding: 0 20px 30px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi-card {
+      background: #fff; border-radius: 12px; padding: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+      border-right: 4px solid #1B365D;
+    }
+    .kpi-title { font-size: 12px; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 26px; font-weight: 800; color: #1B365D; margin: 4px 0; }
+    .kpi-sub { font-size: 11px; color: #94a3b8; }
+
+    .panel { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.05); margin-bottom: 18px; }
+    .panel-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+    .panel-title { font-size: 15px; font-weight: 700; color: #1B365D; margin: 0; }
+
+    .charts-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { position: relative; height: 260px; width: 100%; }
+
+    .table-wrap { overflow-x: auto; max-height: 520px; border: 1px solid #e2e8f0; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: right; }
+    th { background: #1B365D; color: #fff; padding: 9px 10px; position: sticky; top: 0; z-index: 2; white-space: nowrap; }
+    td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+    .row-done td { background: #f0fdf4; }
+    .text-center { text-align: center; }
+    .font-bold { font-weight: 700; }
+
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-amber { background: #fef3c7; color: #92400e; }
+    .b-red { background: #fee2e2; color: #991b1b; }
+    .b-gray { background: #f1f5f9; color: #475569; }
+
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .filters label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .filters input, .filters select {
+      width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1;
+      border-radius: 7px; font-size: 12.5px; font-family: inherit; background: #fff;
+    }
+    .mini-input { width: 64px; padding: 4px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; font-size: 12px; }
+    .mini-select { padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; font-weight: 700; font-family: inherit; }
+
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 18px; left: 18px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25); z-index: 999;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 100;
+    }
+    .modal-box { background: #fff; border-radius: 12px; max-width: 640px; width: 100%; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .modal-hdr { background: #1B365D; color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .modal-body { grid-template-columns: 1fr; } }
+    .modal-body label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 3px; }
+    .modal-body input, .modal-body select { width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; font-family: inherit; }
+    .full-col { grid-column: 1 / -1; }
+    .modal-ftr { padding: 12px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .table-wrap { max-height: none; overflow: visible; border: none; }
+      .panel, .kpi-card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo font-en">SNC</div>
+        <div>
+          <h1>متابعة التقييم السنوي للأداء 2026 <span class="font-en" style="color:#5eead4;font-size:13px;">| SNCICT Appraisal</span></h1>
+          <div class="sub">الموعد النهائي: <strong style="color:#fde047;">9 ديسمبر 2026</strong> • النطاق: <strong id="hdrCount">200</strong> موظف مشمول</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn-teal" onclick="openModal()">➕ إضافة موظف</button>
+        <label class="btn-light btn-upload">
+          📥 رفع Excel
+          <input type="file" id="xlInput" accept=".xlsx,.xls" style="display:none" onchange="importExcel(event)" />
+        </label>
+        <button class="btn-green" onclick="exportExcel()">📤 تصدير Excel</button>
+        <button class="btn-amber" onclick="window.print()">🖨️ ريبورت / طباعة</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar no-print">
+    <div class="tabs-inner">
+      <button id="t-dash" class="tab-btn active" onclick="setTab('dash')">📊 الريبورت والداشبورد</button>
+      <button id="t-trk" class="tab-btn" onclick="setTab('trk')">📋 جدول التتبع والتعديل</button>
+      <button id="t-mgr" class="tab-btn" onclick="setTab('mgr')">👔 متابعة المدراء</button>
+      <button class="btn-reset" onclick="resetData()">🔄 إعادة ضبط</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">المشمولون بالتقييم</div>
+        <div id="kTotal" class="kpi-val font-en">200</div>
+        <div id="kDays" class="kpi-sub">الديدلاين: 9 ديسمبر 2026</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#16a34a;">
+        <div class="kpi-title" style="color:#15803d;">✔ مكتمل</div>
+        <div id="kDone" class="kpi-val font-en" style="color:#16a34a;">19</div>
+        <div id="kDonePct" class="kpi-sub">9.5%</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#f59e0b;">
+        <div class="kpi-title" style="color:#b45309;">⏳ قيد المراجعة</div>
+        <div id="kActive" class="kpi-val font-en" style="color:#d97706;">0</div>
+        <div id="kActivePct" class="kpi-sub">0.0%</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#dc2626;">
+        <div class="kpi-title" style="color:#b91c1c;">✖ متبقي</div>
+        <div id="kPend" class="kpi-val font-en" style="color:#dc2626;">181</div>
+        <div id="kPendPct" class="kpi-sub">90.5%</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#0d9488;">
+        <div class="kpi-title" style="color:#0f766e;">نسبة الإنجاز</div>
+        <div id="kRate" class="kpi-val font-en" style="color:#0d9488;">9.5%</div>
+        <div class="kpi-sub">حسب التقييمات المكتملة</div>
+      </div>
+      <div class="kpi-card" style="border-right-color:#4f46e5;">
+        <div class="kpi-title" style="color:#4338ca;">متوسط الدرجات</div>
+        <div id="kAvg" class="kpi-val font-en" style="color:#4f46e5;">—</div>
+        <div class="kpi-sub">من أصل 4.00</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: DASHBOARD & REPORT -->
+    <div id="v-dash">
+      <div class="charts-grid">
+        <div class="panel">
+          <div class="panel-hdr"><h2 class="panel-title">حالة الإنجاز الكلية</h2></div>
+          <div class="chart-box"><canvas id="cStatus"></canvas></div>
+          <div id="cStatusFallback" style="font-size:12px;color:#475569;margin-top:8px;"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr"><h2 class="panel-title">التقدم حسب الإدارة / القسم</h2></div>
+          <div class="chart-box"><canvas id="cDept"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h2 class="panel-title">تقرير حالة التقييمات حسب الإدارة</h2>
+          <span id="repDate" style="font-size:11.5px;color:#64748b;"></span>
+        </div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>الإدارة / Department</th>
+                <th class="text-center">الإجمالي</th>
+                <th class="text-center">✔ مكتمل</th>
+                <th class="text-center">⏳ جاري</th>
+                <th class="text-center">✖ متبقي</th>
+                <th class="text-center">نسبة الإنجاز</th>
+                <th class="text-center">متوسط التقييم</th>
+                <th class="text-center">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="deptBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h2 class="panel-title">سجل التقييمات المكتملة</h2>
+          <span id="compBadge" class="badge b-green">19 مكتمل</span>
+        </div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>الرقم الوظيفي</th>
+                <th>الاسم</th>
+                <th>الإدارة</th>
+                <th>المدير المباشر</th>
+                <th class="text-center">الكفاءات</th>
+                <th class="text-center">المؤشرات</th>
+                <th class="text-center">النتيجة</th>
+                <th class="text-center">التقدير</th>
+              </tr>
+            </thead>
+            <tbody id="compBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TRACKER -->
+    <div id="v-trk" class="hidden">
+      <div class="panel no-print">
+        <div class="filters">
+          <div>
+            <label>بحث بالاسم أو الرقم</label>
+            <input type="text" id="qSearch" oninput="renderTrk()" placeholder="اكتب اسم أو رقم وظيفي..." />
+          </div>
+          <div>
+            <label>الإدارة</label>
+            <select id="qDept" onchange="renderTrk()"><option value="ALL">الكل</option></select>
+          </div>
+          <div>
+            <label>المدير المباشر</label>
+            <select id="qLM" onchange="renderTrk()"><option value="ALL">الكل</option></select>
+          </div>
+          <div>
+            <label>الحالة</label>
+            <select id="qStatus" onchange="renderTrk()">
+              <option value="ALL">الكل</option>
+              <option value="Completed">✔ مكتمل</option>
+              <option value="In Progress">⏳ جاري</option>
+              <option value="Pending">✖ متبقي</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#475569;">المعروض: <strong id="trkShown">200</strong> موظف (الحفظ تلقائي في المتصفح)</div>
+      </div>
+
+      <div class="panel" style="padding:0;overflow:hidden;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الرقم</th>
+                <th>الاسم</th>
+                <th>الإدارة</th>
+                <th>المدير المباشر</th>
+                <th class="text-center">الحالة</th>
+                <th class="text-center">الكفاءات</th>
+                <th class="text-center">المؤشرات</th>
+                <th class="text-center">النتيجة</th>
+                <th class="text-center">التقدير</th>
+                <th class="text-center no-print">تعديل</th>
+              </tr>
+            </thead>
+            <tbody id="trkBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: MANAGERS -->
+    <div id="v-mgr" class="hidden">
+      <div class="panel">
+        <div class="panel-hdr"><h2 class="panel-title">متابعة المدراء المباشرين (مرتب حسب المتبقي)</h2></div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>المدير المباشر</th>
+                <th>الإدارة</th>
+                <th class="text-center">الإجمالي</th>
+                <th class="text-center">✔ مكتمل</th>
+                <th class="text-center">⏳ جاري</th>
+                <th class="text-center">✖ متبقي</th>
+                <th class="text-center">نسبة الإنجاز</th>
+                <th class="text-center">متابعة</th>
+              </tr>
+            </thead>
+            <tbody id="mgrBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBg" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <strong id="mTitle">تعديل بيانات الموظف</strong>
+        <button style="background:none;color:#fff;font-size:20px;padding:0 6px;" onclick="closeModal()">&times;</button>
+      </div>
+      <form onsubmit="saveModal(event)">
+        <input type="hidden" id="mOrigId" />
+        <div class="modal-body">
+          <div><label>الرقم الوظيفي *</label><input type="text" id="mId" required class="font-en" /></div>
+          <div><label>اسم الموظف *</label><input type="text" id="mName" required /></div>
+          <div><label>الإدارة *</label><input type="text" id="mDept" required list="dlDept" /><datalist id="dlDept"></datalist></div>
+          <div><label>المدير المباشر *</label><input type="text" id="mLM" required list="dlLM" /><datalist id="dlLM"></datalist></div>
+          <div><label>المسمى الوظيفي</label><input type="text" id="mPos" /></div>
+          <div>
+            <label>الفئة (الأوزان)</label>
+            <select id="mCat">
+              <option value="Top Management">Top Management (20/80)</option>
+              <option value="Middle Management">Middle Management (40/60)</option>
+              <option value="Lower Management">Lower Management (40/60)</option>
+              <option value="Skilled">Skilled (50/50)</option>
+              <option value="Semi-Skilled" selected>Semi-Skilled (50/50)</option>
+              <option value="Unskilled">Unskilled (50/50)</option>
+            </select>
+          </div>
+          <div><label>درجة الكفاءات (1-4)</label><input type="number" step="0.01" min="0" max="4" id="mComp" /></div>
+          <div><label>درجة المؤشرات (1-4)</label><input type="number" step="0.01" min="0" max="4" id="mKpi" /></div>
+          <div>
+            <label>الحالة</label>
+            <select id="mStatus">
+              <option value="Pending">✖ متبقي</option>
+              <option value="In Progress">⏳ جاري</option>
+              <option value="Completed">✔ مكتمل</option>
+            </select>
+          </div>
+          <div><label>ملاحظات</label><input type="text" id="mNotes" /></div>
+        </div>
+        <div class="modal-ftr">
+          <button type="button" class="btn-light" style="background:#e2e8f0;color:#334155;" onclick="closeModal()">إلغاء</button>
+          <button type="submit" class="btn-teal">💾 حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden">تم التحديث</div>
+
+  <script>
+    const INIT_DATA = [{"id": "SNCICT680", "name": "Abdulhadi Mustafa Alnakhli", "title": "Payroll & Banking Officer", "pos": "Payroll & Banking Officer", "payGroup": "SNC", "dept": "Finance", "cat": "Semi-Skilled", "status": "Completed", "lm": "Samir Abd Elazim Mohammed", "comp": 2.1, "kpi": 2.01, "submitted": true, "notes": "Payroll & Banking Officer - PDF reviewed (Weighted 50/50 = 2.06)"}, {"id": "SNCICT632", "name": "Ahmed Hussam Zalmah", "title": "Facilities Coordinator", "pos": "Facilities Coordinator", "payGroup": "SNC", "dept": "Finance", "cat": "Semi-Skilled", "status": "Completed", "lm": "Samir Abd Elazim Mohammed", "comp": 2.7, "kpi": 2.81, "submitted": true, "notes": "Facilities Coordinator - PDF reviewed (Weighted 50/50 = 2.76)"}, {"id": "SNCICT653", "name": "Hossam Majdi Fahmi", "title": "Accounts Receivable Officer", "pos": "Senior Account Receivable officer", "payGroup": "FSC", "dept": "Finance", "cat": "Semi-Skilled", "status": "Completed", "lm": "Samir Abd Elazim Mohammed", "comp": 3.3, "kpi": 3.56, "submitted": true, "notes": "Senior AR Officer - PDF reviewed (Weighted 50/50 = 3.43)"}, {"id": "SNCICT394", "name": "Norah Muhammed Bafaraj", "title": "GL Accountant", "pos": "General Ledger Accountant -2.Cost Controller", "payGroup": "SNC", "dept": "Finance", "cat": "Semi-Skilled", "status": "Completed", "lm": "Samir Abd Elazim Mohammed", "comp": 3.4, "kpi": 3.46, "submitted": true, "notes": "GL & Cost Controller - PDF reviewed (Weighted 50/50 = 3.43)"}, {"id": "SNCICT102", "name": "Muhammed Shafi Alungel", "title": "Information Technology Manager", "pos": "IT Manager", "payGroup": "SNC", "dept": "IT", "cat": "Middle Management", "status": "Completed", "lm": "Alan Diaz Syfu", "comp": 3.57, "kpi": 3.71, "submitted": true, "notes": "IT Manager - Completed & signed by employee"}, {"id": "SNCICT439", "name": "Fahd Othman Alothaim", "title": "Information Technology Specialist", "pos": "IT Specialist", "payGroup": "FSC", "dept": "IT", "cat": "Semi-Skilled", "status": "Completed", "lm": "Muhammed Shafi Alungel", "comp": 3.59, "kpi": 3.8, "submitted": true, "notes": "IT Specialist - Completed & signed (Form shows 3.79)"}, {"id": "SNCICT379", "name": "yasseen Khalil Buhbuh", "title": "Quality Assurance Manager", "pos": "Quality Assurance Manager", "payGroup": "UYCH", "dept": "Quality", "cat": "Middle Management", "status": "Completed", "lm": "Alan Diaz Syfu", "comp": 3.59, "kpi": 3.66, "submitted": true, "notes": "QA Manager - Direct Manager score (Self-eval placeholder = 1.0)"}, {"id": "SNCICT051", "name": "Akbar beeran valavath", "title": "HSE Officer", "pos": "HSE Officer", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 3.6, "kpi": 2.8, "submitted": true, "notes": "HSE Supervisor - Normalized from form (Raw: 8.0 / 2.5 = 3.20)"}, {"id": "SNCICT053", "name": "Jun Brian Vega Ilan", "title": "HSE Officer", "pos": "HSE Officer", "payGroup": "FSC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 3.16, "kpi": 2.5, "submitted": true, "notes": "HSE Officer - Normalized from form (Raw: 7.075 / 2.5 = 2.83)"}, {"id": "SNCICT685", "name": "Mohammed Bilal Hussain", "title": "HSE Officer", "pos": "HSE Coordinator", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 3.75, "kpi": 3.74, "submitted": true, "notes": "Quality (Muhammad Bilal) - Direct Mgr avg normalized (1-4 scale)"}, {"id": "SNCICT642", "name": "Mohammed Hussian Mansour", "title": "HSE Officer", "pos": "HSE Officer", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 3.4, "kpi": 2.7, "submitted": true, "notes": "HSE Officer (Mohamed Hussien) - Normalized (Raw: 7.625 / 2.5 = 3.05)"}, {"id": "SNCICT052", "name": "Yaqoub Zaman Khan", "title": "HSE Officer", "pos": "HSE Officer", "payGroup": "FSC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 2.1, "kpi": 1.9, "submitted": true, "notes": "HSE Officer - Normalized from form (Raw: 5.0 / 2.5 = 2.00)"}, {"id": "SNCICT616", "name": "Kayan Talal Alshammari", "title": "Procurement Coordinator", "pos": "Procurement Officer", "payGroup": "FSC", "dept": "Supply Chain", "cat": "Semi-Skilled", "status": "Completed", "lm": "Rakkan Ghazi Alsahmarany", "comp": 3.43, "kpi": 3.16, "submitted": true, "notes": "Supply Chain (Kayan Talal Alshammari) - Form shows ~3.4 Comp, 3.16 KPI, 3.3 Overall; signed 11/29/2026"}, {"id": "SNCICT037", "name": "Mohamed Abdulaziz Abdul alrahim", "title": "Procurement Coordinator", "pos": "Procurement Officer", "payGroup": "FSC", "dept": "Supply Chain", "cat": "Semi-Skilled", "status": "Completed", "lm": "Rakkan Ghazi Alsahmarany", "comp": 0.0, "kpi": 0.0, "submitted": true, "notes": "Supply Chain (Mohammed Abdulaziz) - Form has Emp scores (18.7/12.5) but Mgr scores are 0.0; signed 23/11/2026"}, {"id": "MCNI0009", "name": "Mohamed Mokhtar Mohamed Abdelfattah", "title": "", "pos": "Procurement Officer", "payGroup": "Egypt", "dept": "Supply Chain", "cat": "Unassigned / غير محدد", "status": "Completed", "lm": "Rakkan Ghazi Alsahmarany", "comp": 2.64, "kpi": 2.42, "submitted": true, "notes": "Supply Chain Egypt (Mohamed Mokhtar Mohamed) - Form shows ~2.7 Comp, 2.42 KPI, 2.6 Overall"}, {"id": "MCNI0008", "name": "Nada Mahmoud Refaie Khaled", "title": "", "pos": "Procurement Officer", "payGroup": "Egypt", "dept": "Supply Chain", "cat": "Unassigned / غير محدد", "status": "Completed", "lm": "Rakkan Ghazi Alsahmarany", "comp": 2.7, "kpi": 2.6, "submitted": true, "notes": "Supply Chain Egypt (Nada Mahmoud Refale) - Form shows 2.7 Comp, 2.6 KPI, 2.7 Overall"}, {"id": "SNCICT142", "name": "Salim Shahzad Khan", "title": "Storekeeper", "pos": "Store keeper", "payGroup": "SNC", "dept": "Supply Chain", "cat": "Unskilled", "status": "Completed", "lm": "Rakkan Ghazi Alsahmarany", "comp": 2.7, "kpi": 2.96, "submitted": true, "notes": "Supply Chain (Salim Shahzad Khan) - Form shows 2.7 Comp, 2.96 KPI, 2.8 Overall"}, {"id": "SNCICT623", "name": "Solaf Fahad Alotaibi", "title": "Procurement Coordinator", "pos": "Procurement Officer", "payGroup": "SNC", "dept": "Supply Chain", "cat": "Semi-Skilled", "status": "Completed", "lm": "Rakkan Ghazi Alsahmarany", "comp": 3.05, "kpi": 2.74, "submitted": true, "notes": "Supply Chain (Solaf Alosaimi) - Form shows ~3.1 Comp, 2.74 KPI, 2.9 Overall"}, {"id": "SNCICT040", "name": "Waleed Mohamed kamel", "title": "Storekeeper", "pos": "Store keeper", "payGroup": "FSC", "dept": "Supply Chain", "cat": "Unskilled", "status": "Completed", "lm": "Rakkan Ghazi Alsahmarany", "comp": 2.7, "kpi": 2.96, "submitted": true, "notes": "Supply Chain (Walid Kamel) - Form shows 2.7 Comp, 2.96 KPI, 2.8 Overall"}, {"id": "MCNI0011", "name": "Bakr Abdelnaby Abouzeid", "title": "Admin coordinator", "pos": "Admin coordinator", "payGroup": "Egypt", "dept": "Admin", "cat": "Semi-Skilled", "status": "Pending", "lm": "Aya Mohamed Abdelhalim", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT396", "name": "Ahmed Omar Ahmed", "title": "Maintenance Coordinator", "pos": "Maintenance Coordinator", "payGroup": "UYCH", "dept": "Admin", "cat": "Semi-Skilled", "status": "Pending", "lm": "Ghassan Saleh Bashir Amer", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT705", "name": "Majed Madi Alosaimi", "title": "", "pos": "Consultant", "payGroup": "SNC", "dept": "Admin", "cat": "Middle Management", "status": "Pending", "lm": "Ghassan Saleh Bashir Amer", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT019", "name": "Mohamed Awad AlQahtani", "title": "Government Relations Coordinator", "pos": "Gov Relation Officer", "payGroup": "FSC", "dept": "Admin", "cat": "Semi-Skilled", "status": "Pending", "lm": "Ghassan Saleh Bashir Amer", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT017", "name": "Noha Hassan Jabrill", "title": "Admin Coordinator", "pos": "Admin Officer", "payGroup": "FSC", "dept": "Admin", "cat": "Semi-Skilled", "status": "Pending", "lm": "Ghassan Saleh Bashir Amer", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT020", "name": "Julia Cristina Mojica", "title": "Executive Secretary", "pos": "Executive Secretary", "payGroup": "SNC", "dept": "Admin", "cat": "Skilled", "status": "Pending", "lm": "Mahmoud Hassan Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT710", "name": "Albandari Emad Alsaleh", "title": "Receptionist", "pos": "Receptionist", "payGroup": "SNC", "dept": "Admin", "cat": "Unskilled", "status": "Pending", "lm": "Noha Hassan Jabrill", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT023", "name": "Rayan Radaan Al-Garni", "title": "Receptionist", "pos": "Receptionist", "payGroup": "SNC", "dept": "Admin", "cat": "Unskilled", "status": "Pending", "lm": "Noha Hassan Jabrill", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT004", "name": "Ghassan Saleh Bashir Amer", "title": "Admin Manager", "pos": "Admin Manager", "payGroup": "FSC", "dept": "Admin", "cat": "Middle Management", "status": "Pending", "lm": "Yasser Ali Alyahia", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT702", "name": "Bashayer Farhan Alenzi", "title": "Business Development Specialist x2", "pos": "Business Development specialist", "payGroup": "SNC", "dept": "BDM", "cat": "Semi-Skilled", "status": "Pending", "lm": "Anwar Ahmed Alghannam", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT715", "name": "Jingyao XU", "title": "Business Development Manager (Government)", "pos": "Business Development Director", "payGroup": "SNC - Airbus", "dept": "BDM", "cat": "Middle Management", "status": "Pending", "lm": "Anwar Ahmed Alghannam", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT342", "name": "Anwar Ahmed Alghannam", "title": "Senior Business Development Director", "pos": "Vp Business Development", "payGroup": "FSC", "dept": "BDM", "cat": "Top Management", "status": "Pending", "lm": "Martin Mccan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT465", "name": "Noura Amin Mufti", "title": "Marketing Director", "pos": "Marketing Director", "payGroup": "SNC", "dept": "Commercial", "cat": "Top Management", "status": "Pending", "lm": "Martin Mccan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT397", "name": "Ali Ishad Abdulrahman", "title": "IoT Automation Engineer Design", "pos": "Automation Engineer", "payGroup": "UYCH", "dept": "Design", "cat": "Skilled", "status": "Pending", "lm": "Abdullah Ali Elhosary", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0025", "name": "Mahmoud Gamal ElShiekh", "title": "", "pos": "BMS / SCADA Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Abdullah Ali Elhosary", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0001", "name": "Masy Nabil Robil Makram allah", "title": "", "pos": "Physical security Solution Lead", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Abdullah Ali Elhosary", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0067", "name": "Mona Rafaat Ibrahim", "title": "", "pos": "AVL Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Abdullah Ali Elhosary", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "SNCICT467", "name": "Sajo Mathew", "title": "Senior Audio Engineer Design", "pos": "Senior Audio Engineer", "payGroup": "SNC", "dept": "Design", "cat": "Skilled", "status": "Pending", "lm": "Abdullah Ali Elhosary", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0056", "name": "Mohamed Ali Ali Osman", "title": "", "pos": "Network Lead", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Ayman Ahmed Alamin", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT085", "name": "Rafi Urunikulavan Abdulrahman", "title": "Network Engineer Design", "pos": "Network Engineer", "payGroup": "FSC", "dept": "Design", "cat": "Skilled", "status": "Pending", "lm": "Ayman Ahmed Alamin", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT116", "name": "Wasim Rehman Sher", "title": "Network Engineer Design", "pos": "Network Engineer", "payGroup": "FSC", "dept": "Design", "cat": "Skilled", "status": "Pending", "lm": "Ayman Ahmed Alamin", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT449", "name": "Ayman Ahmed Alamin", "title": "IT &Network Manager Design", "pos": "IT & Network Lead", "payGroup": "SNC", "dept": "Design", "cat": "Middle Management", "status": "Pending", "lm": "Jamaludeen Sharbudeenn", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT429", "name": "Mohammed Faisal Hussain", "title": "Datacenter Manager Design", "pos": "Data center Lead", "payGroup": "UYCH", "dept": "Design", "cat": "Middle Management", "status": "Pending", "lm": "Jamaludeen Sharbudeenn", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "MCNI0016", "name": "Hanan Mohsen Ibrahim Mohamed Eteba", "title": "", "pos": "Security System Design Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Masy Nabil Robil", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0059", "name": "Mohamed Mubarek Elsayed Mahdy", "title": "", "pos": "Security System Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Masy Nabil Robil", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0064", "name": "Nesma Abdelrehim Abuelmaty Soliman", "title": "", "pos": "Senior Security System Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Masy Nabil Robil", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "SNCICT241", "name": "Shajahan Abdul Muthalif", "title": "Senior Security System Engineer Design", "pos": "Senior Security System Engineer", "payGroup": "SNC", "dept": "Design", "cat": "Skilled", "status": "Pending", "lm": "Masy Nabil Robil", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0022", "name": "Mostafa Mohamed Soliman Khalil", "title": "", "pos": "Network SME Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Mohamed Ali Ali", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "MCNI0058", "name": "Mostafa Ismail Mohamed Mostafa Ghazala", "title": "", "pos": "AV design Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Mohamed Hossam Riad", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Abdullah Elhosary"}, {"id": "MCNI0065", "name": "Mohamed Morsy Abogawad", "title": "", "pos": "Structure Cabling Engineer", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Mohammed Faisal Hussain", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT682", "name": "Mohammed Omran", "title": "Structure Cabling Engineer Design", "pos": "Structure Cabling Engineer", "payGroup": "FSC", "dept": "Design", "cat": "Skilled", "status": "Pending", "lm": "Mohammed Faisal Hussain", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT135", "name": "Sayed Riyazudeen Hussain", "title": "Structure Cabling Engineer Design", "pos": "Structure Cabling Engineer", "payGroup": "FSC", "dept": "Design", "cat": "Skilled", "status": "Pending", "lm": "Mohammed Faisal Hussain", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT012", "name": "SayedUlHassan Mohamed Abdulbari", "title": "Electrical Lead Design", "pos": "Electrical Lead", "payGroup": "SNC", "dept": "Design", "cat": "Lower Management", "status": "Pending", "lm": "Mohammed Faisal Hussain", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT661", "name": "Abdullah Ali Elhosary", "title": "Senior AVL Design Manager", "pos": "ELV & AVL Director", "payGroup": "SNC", "dept": "Design", "cat": "Middle Management", "status": "Pending", "lm": "Mutaz Mahmoud Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "SNCICT010", "name": "Jamaludeen Sharbudeenn", "title": "Senior ICT Design Manager", "pos": "ICT Design Director", "payGroup": "SNC", "dept": "Design", "cat": "Middle Management", "status": "Pending", "lm": "Mutaz Mahmoud Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": "Team: Jamal"}, {"id": "MCNI0029", "name": "Ali Hassan Mohamed Abdelmoniem", "title": "", "pos": "BIM Modeler", "payGroup": "Egypt", "dept": "Design", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT119", "name": "Muhammed abdulwahab madani", "title": "Estimation Director", "pos": "Estimation Director", "payGroup": "FSC", "dept": "Estimation", "cat": "Top Management", "status": "Pending", "lm": "Martin Mccan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT669", "name": "Ahmed Mohammed Nour", "title": "", "pos": "Bidding Estimation Engineer", "payGroup": "SNC", "dept": "Estimation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Muhammed abdulwahab madani", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0002", "name": "Peter Effat Anis Abdelnour", "title": "", "pos": "Accountant  Mnaager", "payGroup": "Egypt", "dept": "Finance", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Ahmed Sifelnasr Yahya", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT0438", "name": "Yahya Ahmed Alturkmani", "title": "Finance Director", "pos": "Finance Director", "payGroup": "UYCH", "dept": "Finance", "cat": "Top Management", "status": "Pending", "lm": "Ahmed Sifelnasr Yahya", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0063", "name": "John Asaad Abdallah Asaad", "title": "", "pos": "Financial Planning & Analysis", "payGroup": "Egypt", "dept": "Finance", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Unassigned / غير محدد", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT015", "name": "Samir Abd Elazim Mohammed", "title": "Accounting Manager", "pos": "Accounting Manager", "payGroup": "SNC", "dept": "Finance", "cat": "Middle Management", "status": "Pending", "lm": "Yahya Ahmed Alturkmani", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT625", "name": "Yasser Ali Alyahia", "title": "HR & Admin Director", "pos": "HR & Admin Director", "payGroup": "SNC", "dept": "HR", "cat": "Top Management", "status": "Pending", "lm": "Ahmed Sifelnasr Yahya", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0017", "name": "Aya Mohamed Abdelhalim Mohamed", "title": "", "pos": "HR Operation Officer", "payGroup": "Egypt", "dept": "HR", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Yasser Ali Alyahia", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT674", "name": "Huda Hassan Aljunid", "title": "Talent Acquisition Coordinator", "pos": "Talent Acquisition Coordinator", "payGroup": "SNC", "dept": "HR", "cat": "Semi-Skilled", "status": "Pending", "lm": "Yasser Ali Alyahia", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT615", "name": "Lama Hakeem Alsagri", "title": "HR Coordinator", "pos": "HR Operation Officer", "payGroup": "SNC", "dept": "HR", "cat": "Semi-Skilled", "status": "Pending", "lm": "Yasser Ali Alyahia", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT315", "name": "Noura abood Alwaal", "title": "HR Operations Officer", "pos": "HR Operation Officer", "payGroup": "SNC", "dept": "HR", "cat": "Semi-Skilled", "status": "Pending", "lm": "Yasser Ali Alyahia", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT460", "name": "Suad Fayih Alotabibi", "title": "HR Operations Officer", "pos": "HR Operation Officer", "payGroup": "SNC", "dept": "HR", "cat": "Semi-Skilled", "status": "Pending", "lm": "Yasser Ali Alyahia", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT345", "name": "Sultan Mutairan Aldawsari", "title": "Information Technology Specialist", "pos": "IT Specialist", "payGroup": "SNC", "dept": "IT", "cat": "Semi-Skilled", "status": "Pending", "lm": "Muhammed Shafi Alungel", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT714", "name": "Salman Alshahrani", "title": "Information Technology Specialist", "pos": "IT Specialist", "payGroup": "SNC", "dept": "IT", "cat": "Semi-Skilled", "status": "Pending", "lm": "Unassigned / غير محدد", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT693", "name": "Amr Ali Mansour", "title": "", "pos": "Technician", "payGroup": "SNC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Alaa Ali Abdalhamid Mansour Mansour", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT695", "name": "Elhassan  Emadeldin Seddik", "title": "", "pos": "Technician", "payGroup": "SNC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Alaa Ali Abdalhamid Mansour Mansour", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT694", "name": "Moustafa Nageh  Ahmed", "title": "", "pos": "Technician", "payGroup": "SNC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Alaa Ali Abdalhamid Mansour Mansour", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT696", "name": "Sayed Abdelaal Osman", "title": "", "pos": "Technician", "payGroup": "SNC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Alaa Ali Abdalhamid Mansour Mansour", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT703", "name": "Abdulfattah Saad Elshahemi", "title": "", "pos": "Technical Manager", "payGroup": "SNC", "dept": "Implementation", "cat": "Middle Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT114", "name": "Jhepte Jay Basa Balbin", "title": "Implementation Director", "pos": "Implementation Director", "payGroup": "FSC", "dept": "Implementation", "cat": "Top Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT628", "name": "ALI Ibrahim Al-Hamadah", "title": "Associate Network Engineer", "pos": "Network Engineer", "payGroup": "FSC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT627", "name": "Ahmed Fawzi Enani", "title": "Associate Physical Security Engineer", "pos": "Associate Physical Security Engineer", "payGroup": "SNC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT089", "name": "Assam Muhammed Yousuf", "title": "Physical Security Engineer Implementation", "pos": "Senior Physical Security Engineer", "payGroup": "FSC", "dept": "Implementation", "cat": "Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT099", "name": "Aurang zeb khan Rashid", "title": "Audio Visual Engineer Implementation", "pos": "Audio Visual Engineer", "payGroup": "FSC", "dept": "Implementation", "cat": "Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT671", "name": "Daniel Mojica", "title": "Building Automation Engineer Implementation", "pos": "Automation Engineer", "payGroup": "UYCH", "dept": "Implementation", "cat": "Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT713", "name": "Mahmoud Ali Sayed", "title": "BMS/SCADA Engineer Design", "pos": "BMS Engineer", "payGroup": "Other", "dept": "Implementation", "cat": "Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT584", "name": "Mohammed Ata Nasr", "title": "Associate Network Engineer", "pos": "Associate Network Engineer", "payGroup": "SNC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT427", "name": "Musab Mohammed Alhawsa", "title": "Physical Security Engineer Implementation", "pos": "Physcial Security Engineer", "payGroup": "FSC", "dept": "Implementation", "cat": "Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT446", "name": "Nisamudheen alungal", "title": "Associate Network Engineer", "pos": "Network Engineer", "payGroup": "UYCH", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT641", "name": "Raghad Abdullah Alsuhili", "title": "Associate IT Infrastructure Engineer", "pos": "Associate Network Engineer", "payGroup": "FSC", "dept": "Implementation", "cat": "Semi-Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT286", "name": "Saeed Mohammed Alasiri", "title": "Physical Security Engineer Implementation", "pos": "Physcial Security Engineer", "payGroup": "FSC", "dept": "Implementation", "cat": "Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT408", "name": "Tausif iqbal iqbal", "title": "Fire and Safety Engineer Implementation", "pos": "Associate Fire & Safety Engineer", "payGroup": "SNC", "dept": "Implementation", "cat": "Skilled", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT409", "name": "Maha Shulayyil Alharbi", "title": "Legal Manager", "pos": "Legal Officer", "payGroup": "FSC", "dept": "Legal", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Sifelnasr Yahya", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT424", "name": "mohamed hassan mohamed", "title": "Legal Manager", "pos": "Legal Officer", "payGroup": "UYCH", "dept": "Legal", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Sifelnasr Yahya", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT002", "name": "Mutaz Mahmoud Hassanian", "title": "Chief Executive Officer (CEO)", "pos": "CEO", "payGroup": "SNC", "dept": "Management", "cat": "Top Management", "status": "Pending", "lm": "Mahmoud Hassan Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT005", "name": "Ahmed Sifelnasr Yahya", "title": "Chief Financial Officer (CFO)", "pos": "CFO", "payGroup": "SNC", "dept": "Management", "cat": "Top Management", "status": "Pending", "lm": "Mutaz Mahmoud Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT651", "name": "Hattan Hassan Bahabri", "title": "Chief Operational Officer (COO)", "pos": "Chief Operation Officer", "payGroup": "SNC", "dept": "Management", "cat": "Top Management", "status": "Pending", "lm": "Mutaz Mahmoud Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT003", "name": "Martin Mccan", "title": "Chief Commercial Officer (CCO)", "pos": "Chief Commercial Officer", "payGroup": "UYC", "dept": "Management", "cat": "Top Management", "status": "Pending", "lm": "Mutaz Mahmoud Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT001", "name": "Mahmoud Hassan Hassanian", "title": "", "pos": "Chiarman", "payGroup": "SNC", "dept": "Management", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Unassigned / غير محدد", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT683", "name": "Suliman Khan", "title": "", "pos": "Site engineer", "payGroup": "SNC", "dept": "PMO", "cat": "Skilled", "status": "Pending", "lm": "Ahmed Mohammed Alkhenieni", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT668", "name": "Ahmed Mohammed Alkhenieni", "title": "Senior Program Director", "pos": "Senior Program Director", "payGroup": "SNC", "dept": "PMO", "cat": "Top Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT684", "name": "Alaa Ali Abdalhamid Mansour Mansour", "title": "", "pos": "Construction Manager", "payGroup": "FSC", "dept": "PMO", "cat": "Middle Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT043", "name": "Asim MUSHTAQ MUSHTAQ UN NABI SHAH", "title": "Senior Program Director", "pos": "Senior Program Director", "payGroup": "FSC", "dept": "PMO", "cat": "Top Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT049", "name": "Maher Mahmoud Hasanain", "title": "Senior Program Director", "pos": "Senior Program Director", "payGroup": "FSC", "dept": "PMO", "cat": "Top Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0054", "name": "Paula Ezzat Hosny Grace", "title": "", "pos": "BIM Manager", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT697", "name": "Hany Mohammed Abdulhameed", "title": "Project Manager", "pos": "Project Manager", "payGroup": "SNC", "dept": "PMO", "cat": "Middle Management", "status": "Pending", "lm": "Muhammed Muzzam Atta", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0015", "name": "Ahmed Abdullah Marie Ghanem", "title": "", "pos": "Planning Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Osama Mohamed Ezzelden", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0053", "name": "Haitham Mostafa Zidan Mohamed", "title": "", "pos": "Planning Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Osama Mohamed Ezzelden", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0036", "name": "Mahmoud sameh mostafa alawdi", "title": "", "pos": "Planning officer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Osama Mohamed Ezzelden", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0069", "name": "Abdelkader Abdelrazek Attia", "title": "", "pos": "BIM Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0042", "name": "Abdelrahman Soliman Amin Abdelhameed", "title": "", "pos": "BIM Modeler", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0051", "name": "Ahmed Mohamed Abdelmoneem Mohamed", "title": "", "pos": "BIM Modeler", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0046", "name": "Ahmed Mokhtar Mohamed Abdelfattah", "title": "", "pos": "BIM Modeler", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0028", "name": "Amr Ragab Hussieny Hassan", "title": "", "pos": "BIM Modeler", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0004", "name": "Ezzeldin Mahmoud Mohamed", "title": "", "pos": "BIM Draftsman", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0026", "name": "Hady Tarek Kamal Gomaa", "title": "", "pos": "BIM Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0050", "name": "Hussein Yousef Hussein Yousef", "title": "", "pos": "BIM Modeler", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0006", "name": "Mahmoud Mohamed Ramadan Abdo", "title": "", "pos": "BIM Draftsman", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0066", "name": "Mahmoud Yahya Abuelhadid", "title": "", "pos": "BIM Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0040", "name": "Mirna Tharwat Erian Rezkallah", "title": "", "pos": "BIM Modeler", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0062", "name": "Mohamed Magdy Hassan Hassan", "title": "", "pos": "BIM Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0060", "name": "Muhammed Saied Abbas Alsayed", "title": "", "pos": "BIM Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0068", "name": "Norhan Mohamed Ahmed", "title": "", "pos": "BIM Engineer", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Paula Ezzat Hosny", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "MCNI0061", "name": "Rehab Salah Gamil Ibrahim", "title": "", "pos": "ELV Quantity Surveyor", "payGroup": "Egypt", "dept": "PMO", "cat": "Unassigned / غير محدد", "status": "Pending", "lm": "Unassigned / غير محدد", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT457", "name": "Ghaida Abdulsalam Alshehri", "title": "Performance And Planning Officer", "pos": "Planning & Performance Officer", "payGroup": "SNC", "dept": "Performance and Planning", "cat": "Semi-Skilled", "status": "Pending", "lm": "Mutaz Mahmoud Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT677", "name": "Syed Shah", "title": "", "pos": "Project Coordinator", "payGroup": "SNC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Ahmed Bhilshan Hameed", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT236", "name": "ABDUL IMRAN ABDUL MANNAN", "title": "BIM Draftsman", "pos": "CAD Draftsman", "payGroup": "FSC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Ahmed Mohammed Alkhenieni", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT700", "name": "Abdelrahman youssef Issa", "title": "", "pos": "Project Coordinator", "payGroup": "SNC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Ahmed Mohammed Alkhenieni", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT675", "name": "Ahmed Mohamed Afifi", "title": "Project Manager", "pos": "Project Manager", "payGroup": "SNC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Mohammed Alkhenieni", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT622", "name": "Ahmed Mohmoud Amin", "title": "Project Manager", "pos": "Project Manager", "payGroup": "SNC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Mohammed Alkhenieni", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT344", "name": "Fatima Mohamed Alhajeri", "title": "Project Manager", "pos": "Project Manager", "payGroup": "FSC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Mohammed Alkhenieni", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT541", "name": "Muath Azzat Yaseen", "title": "Project Manager", "pos": "Project Manager", "payGroup": "SNC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Mohammed Alkhenieni", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT183", "name": "Ameer Khusro Amjad Ali", "title": "BIM Draftsman", "pos": "CAD Draftsman", "payGroup": "FSC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT645", "name": "EjazUr Rashed Wali", "title": "Document Controller", "pos": "Document Controller", "payGroup": "SNC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Asim MUSHTAQ MUSHTAQ UN NABI SHAH", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT649", "name": "Faiz Mohammed Patel", "title": "Network Engineer Implementation", "pos": "Network Engineer", "payGroup": "SNC", "dept": "Project Management", "cat": "Skilled", "status": "Pending", "lm": "Asim MUSHTAQ MUSHTAQ UN NABI SHAH", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT652", "name": "Arslan Ali Ali", "title": "Project Manager", "pos": "Project Manager", "payGroup": "SNC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT361", "name": "Mohammed Nizam uddin", "title": "BIM Draftsman", "pos": "CAD Draftsman", "payGroup": "SNC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT459", "name": "Muhammed Muzzam Atta", "title": "Program Manager", "pos": "Program Manager", "payGroup": "SNC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT123", "name": "Waqas Wilaywt Shah", "title": "CAD Draftsman", "pos": "CAD Draftsman", "payGroup": "SNC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT197", "name": "farrukh rauf abdulrauf Roofi", "title": "Supervisor", "pos": "Supervisor", "payGroup": "FSC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Hattan Hassan Bahabri", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT068", "name": "Ahmed Bhilshan Hameed", "title": "Project Manager", "pos": "Project Manager", "payGroup": "FSC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Maher Mahmoud Hasanain", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT442", "name": "Turki Hadi Alanazi", "title": "Project Manager", "pos": "Project Manager", "payGroup": "SNC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Maher Mahmoud Hasanain", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT475", "name": "Yahia Saied Youssef", "title": "Document Controller", "pos": "Document Controller", "payGroup": "SNC", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Maher Mahmoud Hasanain", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT314", "name": "Abdullah Mastour Alosaimi", "title": "Project Manager", "pos": "Project Manager", "payGroup": "SNC", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Muhammed Muzzam Atta", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT709", "name": "Ameer Hamza Gul", "title": "", "pos": "Site Manager", "payGroup": "Other", "dept": "Project Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Muhammed Muzzam Atta", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT676", "name": "Muhammad Usman Sharif", "title": "", "pos": "Technical Lead", "payGroup": "SNC", "dept": "Project Management", "cat": "Lower Management", "status": "Pending", "lm": "Muhammed Muzzam Atta", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT420", "name": "Osama Asaad Elshanaway", "title": "Construction Manager", "pos": "Construction Manager", "payGroup": "UYCH", "dept": "Project Management", "cat": "Middle Management", "status": "Pending", "lm": "Muhammed Muzzam Atta", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT478", "name": "Alan Diaz Syfu", "title": "Quality Assurance Director", "pos": "Quality Assurance Director", "payGroup": "SNC", "dept": "Quality", "cat": "Top Management", "status": "Pending", "lm": "Ahmed Sifelnasr Yahya", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT660", "name": "Moiz Saleem Saleem", "title": "Quality Assurance Officer", "pos": "Quality Assurance Officer", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "Asim MUSHTAQ MUSHTAQ UN NABI SHAH", "comp": 2.96, "kpi": 3.16, "submitted": true, "notes": "Quality (Moiz Saleem Kayani) - Weighted Comp 2.96, KPI 3.16"}, {"id": "SNCICT692", "name": "Anas Ullah Khan", "title": "HSE Officer", "pos": "HSE Officer", "payGroup": "Other", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 3.33, "kpi": 3.1, "submitted": true, "notes": "Quality (Mohammed Anas Ullah Khan) - Direct Mgr avg normalized (1-4 scale)"}, {"id": "SNCICT707", "name": "Faris Ibrahim Alshallaa", "title": "HSE Officer", "pos": "HSE Officer", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 2.94, "kpi": 2.7, "submitted": true, "notes": "Quality (Faris Ibrahim Al Shallaa) - Direct Mgr avg normalized (1-4 scale)"}, {"id": "SNCICT686", "name": "Imran Mohammed Ahmed", "title": "HSE Officer", "pos": "HSE Coordinator", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 1.17, "kpi": 1.0, "submitted": true, "notes": "Quality (Imran Ahmed Mohammed) - Direct Mgr avg normalized (1-4 scale)"}, {"id": "SNCICT689", "name": "Mohamed Bilal Khan", "title": "Quality Assurance Officer", "pos": "QA/QC Engnieer", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Pending", "lm": "yasseen Khalil Buhbuh", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT648", "name": "Rahmat Ali Rahmat", "title": "Quality Assurance Officer", "pos": "Quality Assurance  & Control Officer", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 2.76, "kpi": 2.4, "submitted": true, "notes": "Quality (Rahmath Ali) - Direct Mgr avg normalized (1-4 scale)"}, {"id": "SNCICT600", "name": "Raja Naveed Aziz", "title": "Quality Compliance Officer", "pos": "QA/QC Engnieer", "payGroup": "SNC", "dept": "Quality", "cat": "Semi-Skilled", "status": "Completed", "lm": "yasseen Khalil Buhbuh", "comp": 3.43, "kpi": 3.0, "submitted": true, "notes": "Quality (Raja Naveed Kayani) - Direct Mgr avg normalized (1-4 scale)"}, {"id": "SNCICT190", "name": "Abdul Tahir Muhammad ashraf", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT222", "name": "Abu bakar ABDUL ABDUL RAZAQ", "title": "Technical Foreman", "pos": "Technical Foreman", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT186", "name": "Aftab Javed Akhtar", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT138", "name": "Afzaal Rauf Abdulrauf", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT139", "name": "Ahmad Khan Mohammad Ayaz", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT239", "name": "Arcelito Layese LoyLoy", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT164", "name": "Arslan iftikhar muhamed iftikhar", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT716", "name": "Asad Jansir", "title": "", "pos": "Supervisor", "payGroup": "Other", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT127", "name": "Asad Ullah Abdurany Khan", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT131", "name": "Awais Shaukat Ali", "title": "Supervisor", "pos": "Supervisor", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT163", "name": "Bilal Ahmed Mushtaq", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT154", "name": "Bilal Ashraf Muhammad", "title": "Technical Foreman", "pos": "Technical Foreman", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT232", "name": "Faiz Hayat Muhammad", "title": "Supervisor", "pos": "Supervisor", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT228", "name": "Farhan Ali Shah", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT173", "name": "Kashif Riaz Allah Ditta", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT402", "name": "MD Nazmul Islam", "title": "Supervisor", "pos": "Supervisor", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT160", "name": "Mehtab Ahmed Ghulam", "title": "Supervisor", "pos": "Supervisor", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT133", "name": "Mohamed Ashfaq Ali", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT179", "name": "Mohamed Jawed Khan", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT418", "name": "Mohamed Nazmul Hussain", "title": "Supervisor", "pos": "Supervisor", "payGroup": "Other", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT417", "name": "Mohamed Ryaiz", "title": "Supervisor", "pos": "Supervisor", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT124", "name": "Mohamed Yasir Manzoor", "title": "Supervisor", "pos": "Supervisor", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT234", "name": "Mohsin Iqbal Iqbal", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT137", "name": "Muhamed rashid mahmood rana", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT136", "name": "Muhammad Faisal Ghulam", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT141", "name": "Muhammad Riaz Wali", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT198", "name": "Muhammed Saqib Raza", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT152", "name": "Mujahid Mehmood DITTA", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT134", "name": "Mushtaq Ahmed Manzoor", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT143", "name": "Nasir Khan wazir", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT126", "name": "Noor Alam Yar", "title": "Supervisor", "pos": "Supervisor", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT231", "name": "ODELIO DAYOT LARANJO", "title": "Technical Foreman", "pos": "Technical Foreman", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT194", "name": "Rafaqat Ali Muhammad", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT125", "name": "Sajid Al Ali Sarwar", "title": "Supervisor", "pos": "Supervisor", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT130", "name": "Sajid Zia Rana Zia Ul-Haq", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT146", "name": "Shahzad Rasool Rasool", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT174", "name": "Syed Habeeb Ali", "title": "Technician", "pos": "Technician", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT235", "name": "Syed Tasawar Shah", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT132", "name": "Usman Ali Mula", "title": "Technical Foreman", "pos": "Technical Foreman", "payGroup": "FSC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT182", "name": "Waqas Ali Zahoor", "title": "Supervisor", "pos": "Supervisor", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT167", "name": "Wasif Aleem seraj", "title": "Technician", "pos": "Technician", "payGroup": "SNC", "dept": "Resource Management", "cat": "Semi-Skilled", "status": "Pending", "lm": "Akhil ponnayan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT145", "name": "Akhil ponnayan", "title": "Resource Manager", "pos": "Resource Manager", "payGroup": "FSC", "dept": "Resource Management", "cat": "Middle Management", "status": "Pending", "lm": "Jhepte Jay Basa Balbin", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT704", "name": "Abdullah Ashraf Abou Ali", "title": "Sales Account Manager x4", "pos": "Sales Account Manager", "payGroup": "SNC", "dept": "Sales", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Gaber Khalifa", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT708", "name": "Anas Yousef Omar", "title": "Sales Manager x4", "pos": "Sales Manager", "payGroup": "SNC", "dept": "Sales", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Gaber Khalifa", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT690", "name": "Asim Abdullah Alzahrani", "title": "Sales Account Manager x4", "pos": "Sales Account Manager", "payGroup": "SNC", "dept": "Sales", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Gaber Khalifa", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT050", "name": "Khaled Mahmoud Hasanain", "title": "Sales Manager x4", "pos": "Sr.Sales Account Manager", "payGroup": "FSC", "dept": "Sales", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Gaber Khalifa", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT673", "name": "Mohammed Tawfiq Ammar", "title": "Sales Account Manager x4", "pos": "Sales Account Manager", "payGroup": "SNC", "dept": "Sales", "cat": "Middle Management", "status": "Pending", "lm": "Ahmed Gaber Khalifa", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT688", "name": "Mohannad Mohammed Alfares", "title": "Sales Officer", "pos": "Sales Officer", "payGroup": "SNC", "dept": "Sales", "cat": "Semi-Skilled", "status": "Pending", "lm": "Ahmed Gaber Khalifa", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT678", "name": "Ahmed Gaber Khalifa", "title": "Sales Director", "pos": "Sales Director", "payGroup": "SNC", "dept": "Sales", "cat": "Top Management", "status": "Pending", "lm": "Martin Mccan", "comp": null, "kpi": null, "submitted": false, "notes": ""}, {"id": "SNCICT687", "name": "Rakkan Ghazi Alsahmarany", "title": "", "pos": "Supply chain Manager", "payGroup": "SNC", "dept": "Supply Chain", "cat": "Middle Management", "status": "Pending", "lm": "Mutaz Mahmoud Hassanian", "comp": null, "kpi": null, "submitted": false, "notes": ""}];
+    const KEY = 'sncict_fast_2026_v1';
+    let data = [];
+    let ch1 = null, ch2 = null;
+
+    function load() {
+      try {
+        const s = localStorage.getItem(KEY);
+        data = s ? JSON.parse(s) : JSON.parse(JSON.stringify(INIT_DATA));
+      } catch (e) {
+        data = JSON.parse(JSON.stringify(INIT_DATA));
+      }
+      fillSelects();
+      renderAll();
+    }
+
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function resetData() {
+      if (!confirm('استعادة البيانات الأساسية؟')) return;
+      localStorage.removeItem(KEY);
+      data = JSON.parse(JSON.stringify(INIT_DATA));
+      fillSelects();
+      renderAll();
+      toast('تمت الاستعادة');
+    }
+
+    function scoreOf(e) {
+      if (e.comp === null || e.comp === '' || isNaN(e.comp) || e.kpi === null || e.kpi === '' || isNaN(e.kpi)) return null;
+      const c = parseFloat(e.comp), k = parseFloat(e.kpi);
+      let wc = 0.5, wk = 0.5;
+      if (e.cat === 'Top Management') { wc = 0.2; wk = 0.8; }
+      else if (e.cat === 'Middle Management' || e.cat === 'Lower Management') { wc = 0.4; wk = 0.6; }
+      return Math.round((c * wc + k * wk) * 100) / 100;
+    }
+
+    function ratingOf(sc) {
+      if (sc === null || isNaN(sc)) return ['لم يُقيّم', 'b-gray'];
+      if (sc >= 3.6) return ['يفوق التوقعات', 'b-green'];
+      if (sc >= 2.8) return ['يحقق التوقعات', 'b-blue'];
+      if (sc >= 2.0) return ['يحقق بعض التوقعات', 'b-amber'];
+      return ['لا يحقق التوقعات', 'b-red'];
+    }
+
+    function fillSelects() {
+      const depts = [...new Set(data.map(x => x.dept).filter(Boolean))].sort();
+      const lms = [...new Set(data.map(x => x.lm).filter(Boolean))].sort();
+      const qd = document.getElementById('qDept');
+      const ql = document.getElementById('qLM');
+      const curD = qd.value, curL = ql.value;
+      qd.innerHTML = '<option value="ALL">الكل</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join('');
+      ql.innerHTML = '<option value="ALL">الكل</option>' + lms.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (depts.includes(curD)) qd.value = curD;
+      if (lms.includes(curL)) ql.value = curL;
+      document.getElementById('dlDept').innerHTML = depts.map(d => `<option value="${d}">`).join('');
+      document.getElementById('dlLM').innerHTML = lms.map(m => `<option value="${m}">`).join('');
+    }
+
+    function renderAll() {
+      const tot = data.length;
+      const done = data.filter(x => x.status === 'Completed').length;
+      const act = data.filter(x => x.status === 'In Progress').length;
+      const pend = data.filter(x => x.status === 'Pending').length;
+      const rate = tot ? ((done / tot) * 100).toFixed(1) : '0.0';
+      const vals = data.map(scoreOf).filter(v => v !== null && v > 0);
+      const avg = vals.length ? (vals.reduce((a,b) => a+b, 0) / vals.length).toFixed(2) : '—';
+
+      document.getElementById('hdrCount').textContent = tot;
+      document.getElementById('kTotal').textContent = tot;
+      document.getElementById('kDone').textContent = done;
+      document.getElementById('kDonePct').textContent = (tot ? ((done/tot)*100).toFixed(1) : 0) + '%';
+      document.getElementById('kActive').textContent = act;
+      document.getElementById('kActivePct').textContent = (tot ? ((act/tot)*100).toFixed(1) : 0) + '%';
+      document.getElementById('kPend').textContent = pend;
+      document.getElementById('kPendPct').textContent = (tot ? ((pend/tot)*100).toFixed(1) : 0) + '%';
+      document.getElementById('kRate').textContent = rate + '%';
+      document.getElementById('kAvg').textContent = avg;
+      document.getElementById('repDate').textContent = 'تحديث: ' + new Date().toLocaleDateString('ar-SA');
+      document.getElementById('cStatusFallback').textContent = `مكتمل: ${done} | قيد المراجعة: ${act} | متبقي: ${pend}`;
+
+      renderDash(done, act, pend);
+      renderTrk();
+      renderMgr();
+    }
+
+    function renderDash(done, act, pend) {
+      const dMap = {};
+      data.forEach(e => {
+        const k = e.dept || 'Other';
+        if (!dMap[k]) dMap[k] = { dept: k, tot: 0, done: 0, act: 0, pend: 0, sc: [] };
+        dMap[k].tot++;
+        if (e.status === 'Completed') dMap[k].done++;
+        else if (e.status === 'In Progress') dMap[k].act++;
+        else dMap[k].pend++;
+        const s = scoreOf(e);
+        if (s !== null && s > 0) dMap[k].sc.push(s);
+      });
+      const dArr = Object.values(dMap).sort((a,b) => b.tot - a.tot);
+
+      document.getElementById('deptBody').innerHTML = dArr.map(d => {
+        const pct = d.tot ? ((d.done/d.tot)*100).toFixed(1) : '0.0';
+        const avg = d.sc.length ? (d.sc.reduce((a,b)=>a+b,0)/d.sc.length).toFixed(2) : '—';
+        const st = d.done === d.tot && d.tot > 0 ? '<span class="badge b-green">✔ مكتمل</span>'
+          : ((d.done > 0 || d.act > 0) ? '<span class="badge b-amber">⏳ جاري</span>' : '<span class="badge b-red">✖ متبقي</span>');
+        return `<tr>
+          <td class="font-bold font-en">${d.dept}</td>
+          <td class="text-center font-en">${d.tot}</td>
+          <td class="text-center font-en font-bold" style="color:#16a34a">${d.done}</td>
+          <td class="text-center font-en" style="color:#d97706">${d.act}</td>
+          <td class="text-center font-en" style="color:#dc2626">${d.pend}</td>
+          <td class="text-center font-en font-bold">${pct}%</td>
+          <td class="text-center font-en font-bold">${avg}</td>
+          <td class="text-center">${st}</td>
+        </tr>`;
+      }).join('');
+
+      const comp = data.filter(e => e.status === 'Completed');
+      document.getElementById('compBadge').textContent = `${comp.length} مكتمل`;
+      document.getElementById('compBody').innerHTML = comp.map(e => {
+        const s = scoreOf(e);
+        const [rLbl, rCls] = ratingOf(s);
+        return `<tr>
+          <td class="font-en">${e.id}</td>
+          <td class="font-bold">${e.name}</td>
+          <td class="font-en">${e.dept}</td>
+          <td>${e.lm}</td>
+          <td class="text-center font-en">${e.comp !== null ? Number(e.comp).toFixed(2) : '—'}</td>
+          <td class="text-center font-en">${e.kpi !== null ? Number(e.kpi).toFixed(2) : '—'}</td>
+          <td class="text-center font-en font-bold">${s !== null ? s.toFixed(2) : '—'}</td>
+          <td class="text-center"><span class="badge ${rCls}">${rLbl}</span></td>
+        </tr>`;
+      }).join('');
+
+      if (window.Chart) {
+        const ctx1 = document.getElementById('cStatus').getContext('2d');
+        if (ch1) ch1.destroy();
+        ch1 = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['مكتمل', 'جاري', 'متبقي'],
+            datasets: [{ data: [done, act, pend], backgroundColor: ['#16a34a', '#f59e0b', '#cbd5e1'] }]
+          },
+          options: { animation: false, responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        const ctx2 = document.getElementById('cDept').getContext('2d');
+        if (ch2) ch2.destroy();
+        ch2 = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: dArr.map(x => x.dept),
+            datasets: [
+              { label: 'مكتمل', data: dArr.map(x => x.done), backgroundColor: '#16a34a' },
+              { label: 'متبقي', data: dArr.map(x => x.pend), backgroundColor: '#cbd5e1' }
+            ]
+          },
+          options: {
+            animation: false, responsive: true, maintainAspectRatio: false,
+            scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+          }
+        });
+      }
+    }
+
+    function renderTrk() {
+      const q = document.getElementById('qSearch').value.toLowerCase().trim();
+      const d = document.getElementById('qDept').value;
+      const l = document.getElementById('qLM').value;
+      const s = document.getElementById('qStatus').value;
+
+      const list = data.filter(e => {
+        if (d !== 'ALL' && e.dept !== d) return false;
+        if (l !== 'ALL' && e.lm !== l) return false;
+        if (s !== 'ALL' && e.status !== s) return false;
+        if (q && !`${e.id} ${e.name} ${e.pos} ${e.dept} ${e.lm}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('trkShown').textContent = list.length;
+      const frag = document.createDocumentFragment();
+      list.forEach((e, i) => {
+        const tr = document.createElement('tr');
+        if (e.status === 'Completed') tr.className = 'row-done';
+        const sc = scoreOf(e);
+        const [rLbl, rCls] = ratingOf(sc);
+        tr.innerHTML = `
+          <td class="font-en">${i+1}</td>
+          <td class="font-en">${e.id}</td>
+          <td class="font-bold">${e.name}</td>
+          <td class="font-en">${e.dept}</td>
+          <td>${e.lm}</td>
+          <td class="text-center">
+            <select class="mini-select" onchange="updStatus('${e.id}', this.value)">
+              <option value="Completed" ${e.status==='Completed'?'selected':''}>✔ مكتمل</option>
+              <option value="In Progress" ${e.status==='In Progress'?'selected':''}>⏳ جاري</option>
+              <option value="Pending" ${e.status==='Pending'?'selected':''}>✖ متبقي</option>
+            </select>
+          </td>
+          <td class="text-center"><input type="number" step="0.01" min="0" max="4" class="mini-input font-en" value="${e.comp ?? ''}" onchange="updScore('${e.id}','comp',this.value)" /></td>
+          <td class="text-center"><input type="number" step="0.01" min="0" max="4" class="mini-input font-en" value="${e.kpi ?? ''}" onchange="updScore('${e.id}','kpi',this.value)" /></td>
+          <td class="text-center font-en font-bold">${sc !== null ? sc.toFixed(2) : '—'}</td>
+          <td class="text-center"><span class="badge ${rCls}">${rLbl}</span></td>
+          <td class="text-center no-print"><button class="btn-light" style="background:#e2e8f0;color:#0f172a;padding:4px 8px;font-size:11px;" onclick="openModal('${e.id}')">✏️</button></td>
+        `;
+        frag.appendChild(tr);
+      });
+      const tb = document.getElementById('trkBody');
+      tb.innerHTML = '';
+      tb.appendChild(frag);
+    }
+
+    function renderMgr() {
+      const map = {};
+      data.forEach(e => {
+        const m = e.lm || 'Unassigned';
+        if (!map[m]) map[m] = { lm: m, depts: new Set(), tot: 0, done: 0, act: 0, pend: 0 };
+        map[m].depts.add(e.dept);
+        map[m].tot++;
+        if (e.status === 'Completed') map[m].done++;
+        else if (e.status === 'In Progress') map[m].act++;
+        else map[m].pend++;
+      });
+      const arr = Object.values(map).sort((a,b) => b.pend - a.pend || b.tot - a.tot);
+      document.getElementById('mgrBody').innerHTML = arr.map(m => {
+        const pct = m.tot ? ((m.done/m.tot)*100).toFixed(1) : '0.0';
+        const actBtn = m.pend === 0 ? '<span class="badge b-green">✔ مكتمل</span>'
+          : `<button class="btn-amber" style="padding:3px 9px;font-size:11px;" onclick="jumpMgr('${m.lm.replace(/'/g, "\'")}')">متابعة (${m.pend})</button>`;
+        return `<tr>
+          <td class="font-bold">${m.lm}</td>
+          <td class="font-en">${[...m.depts].join(', ')}</td>
+          <td class="text-center font-en font-bold">${m.tot}</td>
+          <td class="text-center font-en font-bold" style="color:#16a34a">${m.done}</td>
+          <td class="text-center font-en" style="color:#d97706">${m.act}</td>
+          <td class="text-center font-en" style="color:#dc2626">${m.pend}</td>
+          <td class="text-center font-en font-bold">${pct}%</td>
+          <td class="text-center">${actBtn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function jumpMgr(lm) {
+      setTab('trk');
+      document.getElementById('qLM').value = lm;
+      renderTrk();
+    }
+
+    function updStatus(id, st) {
+      const e = data.find(x => x.id === id);
+      if (!e) return;
+      e.status = st;
+      persist();
+      renderAll();
+      toast('تم تحديث الحالة');
+    }
+
+    function updScore(id, field, val) {
+      const e = data.find(x => x.id === id);
+      if (!e) return;
+      e[field] = val === '' ? null : parseFloat(val);
+      if (e.comp !== null && e.kpi !== null && e.status === 'Pending') e.status = 'Completed';
+      persist();
+      renderAll();
+      toast('تم تحديث الدرجة');
+    }
+
+    function setTab(t) {
+      ['dash','trk','mgr'].forEach(k => {
+        document.getElementById('v-'+k).classList.toggle('hidden', k !== t);
+        document.getElementById('t-'+k).classList.toggle('active', k === t);
+      });
+      if (t === 'dash') renderAll();
+    }
+
+    function openModal(id = null) {
+      const bg = document.getElementById('modalBg');
+      if (id) {
+        const e = data.find(x => x.id === id);
+        if (!e) return;
+        document.getElementById('mTitle').textContent = 'تعديل: ' + e.name;
+        document.getElementById('mOrigId').value = e.id;
+        document.getElementById('mId').value = e.id;
+        document.getElementById('mName').value = e.name;
+        document.getElementById('mDept').value = e.dept;
+        document.getElementById('mLM').value = e.lm;
+        document.getElementById('mPos').value = e.pos || '';
+        document.getElementById('mCat').value = ['Top Management','Middle Management','Lower Management','Skilled','Semi-Skilled','Unskilled'].includes(e.cat) ? e.cat : 'Semi-Skilled';
+        document.getElementById('mComp').value = e.comp ?? '';
+        document.getElementById('mKpi').value = e.kpi ?? '';
+        document.getElementById('mStatus').value = e.status;
+        document.getElementById('mNotes').value = e.notes || '';
+      } else {
+        document.getElementById('mTitle').textContent = 'إضافة موظف جديد';
+        document.getElementById('mOrigId').value = '';
+        document.getElementById('mId').value = '';
+        document.getElementById('mName').value = '';
+        document.getElementById('mDept').value = '';
+        document.getElementById('mLM').value = '';
+        document.getElementById('mPos').value = '';
+        document.getElementById('mCat').value = 'Semi-Skilled';
+        document.getElementById('mComp').value = '';
+        document.getElementById('mKpi').value = '';
+        document.getElementById('mStatus').value = 'Pending';
+        document.getElementById('mNotes').value = '';
+      }
+      bg.classList.remove('hidden');
+    }
+
+    function closeModal() { document.getElementById('modalBg').classList.add('hidden'); }
+
+    function saveModal(ev) {
+      ev.preventDefault();
+      const orig = document.getElementById('mOrigId').value;
+      const obj = {
+        id: document.getElementById('mId').value.trim(),
+        name: document.getElementById('mName').value.trim(),
+        dept: document.getElementById('mDept').value.trim(),
+        lm: document.getElementById('mLM').value.trim(),
+        pos: document.getElementById('mPos').value.trim(),
+        title: document.getElementById('mPos').value.trim(),
+        payGroup: '',
+        cat: document.getElementById('mCat').value,
+        comp: document.getElementById('mComp').value === '' ? null : parseFloat(document.getElementById('mComp').value),
+        kpi: document.getElementById('mKpi').value === '' ? null : parseFloat(document.getElementById('mKpi').value),
+        status: document.getElementById('mStatus').value,
+        submitted: document.getElementById('mStatus').value === 'Completed',
+        notes: document.getElementById('mNotes').value.trim()
+      };
+      if (orig) {
+        const i = data.findIndex(x => x.id === orig);
+        if (i !== -1) data[i] = obj;
+      } else {
+        data.unshift(obj);
+      }
+      persist(); fillSelects(); renderAll(); closeModal(); toast('تم الحفظ');
+    }
+
+    function importExcel(ev) {
+      const f = ev.target.files[0];
+      if (!f || !window.XLSX) return alert('مكتبة Excel غير محملة، تأكد من الاتصال بالإنترنت أو استخدم ملف الإكسل المباشر.');
+      const r = new FileReader();
+      r.onload = function(e) {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        if (wb.SheetNames.includes('نموذج التقييم')) {
+          const ws = wb.Sheets['نموذج التقييم'];
+          const nRaw = ws['E6'] ? String(ws['E6'].v).split(':')[1]?.trim() : '';
+          const idRaw = ws['G6'] ? String(ws['G6'].v).split(':')[1]?.trim().replace(/\s+/g,'') : '';
+          let cVal = ws['E34']?.v ?? ws['E32']?.v ?? ws['E36']?.v ?? null;
+          let kVal = ws['H34']?.v ?? ws['H32']?.v ?? ws['H36']?.v ?? null;
+          if (typeof cVal === 'number' && cVal > 4.2) cVal = Math.round((cVal/2.5)*100)/100;
+          if (typeof kVal === 'number' && kVal > 4.2) kVal = Math.round((kVal/2.5)*100)/100;
+          const m = data.find(x => (idRaw && x.id.toLowerCase().includes(idRaw.toLowerCase())) || (nRaw && x.name.toLowerCase().includes(nRaw.toLowerCase())));
+          if (m) {
+            m.status = 'Completed';
+            if (typeof cVal === 'number') m.comp = Math.round(cVal*100)/100;
+            if (typeof kVal === 'number') m.kpi = Math.round(kVal*100)/100;
+            persist(); renderAll(); toast('تم استيراد تقييم: ' + m.name);
+          } else alert('لم يتم العثور على الموظف في القائمة.');
+        } else alert('يرجى رفع نموذج التقييم السنوي.');
+      };
+      r.readAsArrayBuffer(f);
+      ev.target.value = '';
+    }
+
+    function exportExcel() {
+      if (!window.XLSX) return alert('مكتبة التصدير غير محملة.');
+      const rows = data.map((e, i) => {
+        const s = scoreOf(e);
+        return {
+          '#': i+1, 'Employee ID': e.id, 'Employee Name': e.name, 'Department': e.dept,
+          'Line Manager': e.lm, 'Status': e.status, 'Competencies': e.comp ?? '',
+          'KPIs': e.kpi ?? '', 'Final Score': s ?? '', 'Rating': ratingOf(s)[0]
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Tracker');
+      XLSX.writeFile(wb, 'SNCICT_2026_Appraisal_Export.xlsx');
+      toast('تم التصدير');
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = '✅ ' + msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    window.addEventListener('DOMContentLoaded', load);
+  </script>
+</body>
+</html>
